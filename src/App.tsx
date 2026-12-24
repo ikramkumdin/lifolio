@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { go, useRoute } from "./router";
 import { useData } from "./store";
 import { Icon } from "./ui";
@@ -24,14 +24,24 @@ const NAV: [string, string, string][] = [
   ["settings", "Settings", "gear"],
 ];
 
-function Logo() {
+export function Wordmark({ className = "" }: { className?: string }) {
   return (
-    <svg width="46" height="38" viewBox="0 0 46 38" aria-hidden="true">
-      <path d="M23 34c-6-4-13-5-20-4V8c7-1 14 0 20 4 6-4 13-5 20-4v22c-7-1-14 0-20 4z" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" />
-      <path d="M23 12v22" stroke="currentColor" strokeWidth="2" />
-      <path d="M23 13c0-6 4-10 10-11-1 6-4 10-10 11zM23 13c0-5-3-8-8-9 0 5 3 8 8 9z" fill="var(--gold)" />
-    </svg>
+    <span className={`wm ${className}`}>
+      <span className="wm-text">Lifolio</span>
+      <svg className="wm-leaf" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 21C4 11 10 4 21 3c0 10-6 17-17 18z" fill="currentColor" />
+        <path d="M5 20c4-5 8-9 13-13" stroke="var(--wm-vein)" strokeWidth="1.2" fill="none" />
+      </svg>
+      <svg className="wm-swoosh" viewBox="0 0 140 18" aria-hidden="true">
+        <path d="M6 7c30 9 62 9 98 2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M118 15c-6-4-9-6-9-9a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 3-3 5-3 9z" fill="currentColor" />
+      </svg>
+    </span>
   );
+}
+
+function Badge({ size = 44 }: { size?: number }) {
+  return <img className="logo-badge" src="/brand/badge.png" alt="" width={size} height={size} />;
 }
 
 export default function App() {
@@ -39,7 +49,15 @@ export default function App() {
   const { ready, settings } = useData();
   const [q, setQ] = useState("");
   const [menu, setMenu] = useState(false);
+  const [searching, setSearching] = useState(false);
   const page = route[0];
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [menu]);
+  const addKind = page === "hobbies" ? "hobby" : page === "projects" ? "project" : "wish";
 
   let body;
   if (!ready) body = <div className="loading">Opening your Lifolio…</div>;
@@ -61,12 +79,9 @@ export default function App() {
   return (
     <div className="shell">
       <aside className="side">
-        <a href="#/" className="brand">
-          <Logo />
-          <span>
-            <b>Lifolio</b>
-            <small>Dream · Plan · Live</small>
-          </span>
+        <a href="#/" className="brand" aria-label="Lifolio home">
+          <Badge size={84} />
+          <Wordmark />
         </a>
         <nav aria-label="Main">
           {NAV.map(([key, label, icon], i) => (
@@ -78,26 +93,33 @@ export default function App() {
           ))}
         </nav>
         <div className="side-foot">
-          <Icon name="leaf" size={56} className="side-leaf" />
-          <p>A life well planned<br />is a life well lived.</p>
+          <svg className="side-sprig" viewBox="0 0 120 60" aria-hidden="true">
+            <path d="M8 56C40 46 70 30 112 6" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            <path d="M34 48c-2-10 4-18 14-20-1 10-6 17-14 20zM58 36c-3-10 2-19 12-22 0 10-4 18-12 22zM82 22c-3-9 1-17 10-20 1 9-3 16-10 20zM40 45c8-6 18-6 26-1-8 5-18 6-26 1zM64 31c8-6 18-7 26-2-8 6-18 7-26 2z" fill="currentColor" />
+          </svg>
+          <p>Keep going <span aria-hidden="true">♡</span></p>
         </div>
       </aside>
 
       <div className="main">
-        <header className="top">
-          <button className="icon-btn menu-btn" aria-label="Menu" onClick={() => setMenu(true)}>
-            <Icon name="menu" />
-          </button>
+        <header className={`top ${searching || q ? "searching" : ""}`}>
+          <a href="#/" className="top-brand" aria-label="Lifolio home">
+            <Badge size={40} />
+            <Wordmark className="wm-sm" />
+          </a>
           <label className="search">
             <Icon name="search" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your dreams, hobbies or projects…" aria-label="Search" />
-            {q && (
-              <button className="icon-btn" aria-label="Clear search" onClick={() => setQ("")}>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your dreams…" aria-label="Search" autoFocus={searching} />
+            {(q || searching) && (
+              <button type="button" className="icon-btn" aria-label="Close search" onClick={() => { setQ(""); setSearching(false); }}>
                 <Icon name="x" size={16} />
               </button>
             )}
           </label>
-          <button className="btn btn-brand add-top" onClick={() => go("new/wish")}>
+          <button className="icon-btn search-btn" aria-label="Search" onClick={() => setSearching(true)}>
+            <Icon name="search" />
+          </button>
+          <button className="btn btn-brand add-top" onClick={() => go(`new/${addKind}`)}>
             <Icon name="plus" size={18} /> <span>Add</span>
           </button>
           <a href="#/settings" className="avatar" aria-label="Settings">
@@ -107,21 +129,31 @@ export default function App() {
         <main className="content">{body}</main>
       </div>
 
-      {/* phone: bottom tabs */}
+      {/* phone: bottom tabs + add button */}
       <nav className="tabs" aria-label="Main">
-        {NAV.slice(0, 5).map(([key, label, icon]) => (
-          <a key={key} href={`#/${key === "home" ? "" : key}`} className={active(key)}>
+        {NAV.slice(0, 4).map(([key, label, icon]) => (
+          <a key={key} href={`#/${key === "home" ? "" : key}`} className={active(key)} aria-current={active(key) ? "page" : undefined}>
             <Icon name={icon} size={22} />
             <span>{label}</span>
           </a>
         ))}
+        <button className={NAV.slice(4).some(([k]) => k === page) ? "on" : ""} onClick={() => setMenu(true)} aria-haspopup="dialog">
+          <Icon name="menu" size={22} />
+          <span>More</span>
+        </button>
       </nav>
+      {ready && !["new", "edit", "item"].includes(page) && (
+        <button className="fab" aria-label="Add new item" onClick={() => go(`new/${addKind}`)}>
+          <Icon name="plus" size={26} />
+        </button>
+      )}
 
       {menu && (
         <div className="sheet-bg" onClick={() => setMenu(false)}>
           <div className="sheet" role="dialog" aria-label="Menu" onClick={(e) => e.stopPropagation()}>
-            {NAV.map(([key, label, icon]) => (
-              <a key={key} href={`#/${key === "home" ? "" : key}`} className="nav" onClick={() => setMenu(false)}>
+            <span className="sheet-grip" aria-hidden="true" />
+            {NAV.slice(4).map(([key, label, icon]) => (
+              <a key={key} href={`#/${key}`} className={`nav ${active(key)}`} onClick={() => setMenu(false)}>
                 <Icon name={icon} /> {label}
               </a>
             ))}

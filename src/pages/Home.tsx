@@ -50,8 +50,8 @@ export default function Home() {
           <h1>
             Welcome back{settings.name ? `, ${settings.name}` : ""}! <span className="heart">♡</span>
           </h1>
-          <p className="script">Dream it. Plan it. Live it.</p>
-          <button className="btn btn-light" onClick={() => go("new/wish")}>
+          <p className="banner-sub">A beautiful journey of dreams<br />and memories awaits…</p>
+          <button className="btn btn-brand" onClick={() => go("new/wish")}>
             Add new item <Icon name="plus" size={18} />
           </button>
         </div>
@@ -65,9 +65,15 @@ export default function Home() {
             if (name.trim()) db.putSettings({ ...settings, name: name.trim() });
           }}
         >
+          <img className="hello-art" src="/brand/dreamer.jpg" alt="" />
+          <div className="hello-body">
+          <p className="hello-tag">Your life. Your wishes. Your experiences.</p>
           <label htmlFor="nm">What should Lifolio call you?</label>
+          <div className="hello-row">
           <input id="nm" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your first name" autoComplete="given-name" />
           <button className="btn btn-brand">Save</button>
+          </div>
+          </div>
         </form>
       )}
 

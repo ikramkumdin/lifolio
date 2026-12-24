@@ -37,7 +37,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = data.settings.theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", data.settings.theme === "lavender" ? "#3b2566" : "#2f4a34");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", data.settings.theme === "lavender" ? "#f8f2ea" : "#f9f2e7");
   }, [data.settings.theme]);
 
   return <Ctx.Provider value={data}>{children}</Ctx.Provider>;

@@ -212,7 +212,7 @@ function Practice({ it, save }: { it: Item; save: (i: Item) => Promise<void> }) 
       <div className="mini-stats">
         <span><b>{hours(total)}</b><small>practised</small></span>
         <span><b>{it.sessions.length}</b><small>sessions</small></span>
-        <span><b>{streak} {streak === 1 ? "week" : "weeks"}</b><small>streak 🔥</small></span>
+        <span><b>{streak}</b><small>{streak === 1 ? "week" : "weeks"} streak 🔥</small></span>
       </div>
       <form
         className="inline-form wrap"
