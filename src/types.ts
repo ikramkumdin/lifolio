@@ -1,0 +1,75 @@
+export type Kind = "wish" | "hobby" | "project";
+
+export const KIND_LABEL: Record<Kind, string> = { wish: "Wishlist", hobby: "Hobby", project: "Project" };
+
+export const STATUSES: Record<Kind, string[]> = {
+  hobby: ["Want to Start", "Planning", "In Progress", "Completed", "On Hold", "Abandoned"],
+  project: ["Want to Start", "Planning", "In Progress", "Completed", "On Hold", "Abandoned"],
+  wish: ["Want", "Saving", "Purchased", "Experienced", "No Longer Want"],
+};
+
+// Statuses that mean "done" and turn an item into a memory.
+export const DONE = new Set(["Completed", "Purchased", "Experienced"]);
+export const ACTIVE = new Set(["In Progress", "Saving", "Planning"]);
+export const DROPPED = new Set(["Abandoned", "No Longer Want"]);
+
+export const CATEGORIES = ["Travel", "Tech", "Learning", "Creative", "Outdoors", "Health", "Reading", "Financial", "Home", "Other"];
+export const PRIORITIES = ["Low", "Medium", "High"] as const;
+
+export type Session = { id: string; date: string; minutes: number; note?: string };
+export type Milestone = { id: string; text: string; done: boolean };
+export type Note = { id: string; date: string; text: string; photo?: string };
+
+export type Gained = {
+  learned?: string;
+  skills?: string;
+  memories?: string;
+  felt?: string;
+  recommend?: "yes" | "maybe" | "no";
+  again?: "yes" | "maybe" | "no";
+};
+
+export type Item = {
+  id: string;
+  kind: Kind;
+  title: string;
+  category: string;
+  description: string;
+  cover?: string; // photo ref
+  status: string;
+  priority: (typeof PRIORITIES)[number];
+  progress: number; // 0-100
+  startDate?: string;
+  targetDate?: string;
+  completedDate?: string;
+  budget?: number; // estimated cost / price
+  spent?: number; // actual cost
+  saved?: number; // savings toward it (wishlist)
+  link?: string;
+  skillLevel?: string; // hobbies
+  sessions: Session[];
+  milestones: Milestone[];
+  notes: Note[];
+  photos: string[];
+  gained: Gained;
+  rating?: number; // 1-5
+  nextStep?: string;
+  worthIt?: "yes" | "no";
+  favorite?: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type EventType = "created" | "status" | "completed" | "progress" | "note" | "session" | "photo" | "milestone";
+export type LifeEvent = { id: string; at: string; itemId: string; type: EventType; text: string };
+
+export type Settings = {
+  name: string;
+  theme: "sage" | "lavender";
+  banner?: string; // photo ref
+  currency: string;
+  seeded?: boolean;
+};
+
+export const uid = (p = "") => p + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+export const today = () => new Date().toISOString().slice(0, 10);
