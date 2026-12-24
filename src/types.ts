@@ -67,6 +67,7 @@ export type Settings = {
   name: string;
   theme: "sage" | "lavender";
   banner?: string; // photo ref
+  bannerV?: number; // 2 = hourglass welcome banner introduced
   currency: string;
   seeded?: boolean;
 };

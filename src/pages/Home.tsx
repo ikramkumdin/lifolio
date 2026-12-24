@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import * as db from "../db";
 import { go } from "../router";
-import { useData, usePhoto } from "../store";
+import { useData, usePhoto, WELCOME } from "../store";
 import { Bar, Cover, Icon, Ring } from "../ui";
 import { ago, fmtDate, isActive, isDone, progressOf, quoteOfDay } from "../util";
 import type { Item } from "../types";
@@ -44,7 +44,24 @@ export default function Home() {
 
   return (
     <div className="home">
-      <section className="banner" style={banner ? { backgroundImage: `url(${banner})` } : undefined}>
+      {settings.banner === WELCOME ? (
+        <section className="banner banner-welcome">
+          <picture>
+            <source media="(max-width: 640px)" srcSet="/demo/welcome-phone.jpg" />
+            <img src={WELCOME} alt="" className="bw-img" />
+          </picture>
+          <div className="bw-copy">
+            <h1>
+              Welcome back{settings.name ? `, ${settings.name}` : ""}! <span className="heart">♡</span>
+            </h1>
+            <p className="bw-script">Turn your ideas into a life you love</p>
+            <button className="btn btn-brand" onClick={() => go("new/wish")}>
+              Add new item <Icon name="plus" size={18} />
+            </button>
+          </div>
+        </section>
+      ) : (
+        <section className="banner" style={banner ? { backgroundImage: `url(${banner})` } : undefined}>
         <div className="banner-shade" />
         <div className="banner-copy">
           <h1>
@@ -56,6 +73,7 @@ export default function Home() {
           </button>
         </div>
       </section>
+      )}
 
       {!settings.name && (
         <form

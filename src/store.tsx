@@ -6,12 +6,18 @@ import type { Item, LifeEvent, Settings } from "./types";
 type Data = { items: Item[]; events: LifeEvent[]; settings: Settings; ready: boolean };
 const Ctx = createContext<Data>({ items: [], events: [], settings: { name: "", theme: "sage", currency: "ETB" }, ready: false });
 
+export const WELCOME = "/demo/welcome.jpg";
+
 async function seedOnce(s: Settings) {
-  if (s.seeded) return;
+  if (s.seeded) {
+    // one-time switch from the old default banner to the hourglass welcome
+    if (!s.bannerV) await db.putSettings({ ...s, bannerV: 2, banner: !s.banner || s.banner === "/demo/banner.jpg" ? WELCOME : s.banner });
+    return;
+  }
   const { items, events } = demoData();
   for (const it of items) await db.putItem(it);
   for (const e of events) await db.logEvent(e);
-  await db.putSettings({ ...s, seeded: true, banner: s.banner ?? "/demo/banner.jpg" });
+  await db.putSettings({ ...s, seeded: true, banner: s.banner ?? WELCOME, bannerV: 2 });
 }
 
 export function DataProvider({ children }: { children: ReactNode }) {

@@ -3,7 +3,7 @@ import * as db from "../db";
 import { useData, usePhoto } from "../store";
 import { Icon } from "../ui";
 
-const BANNERS = ["/demo/banner.jpg", "/demo/kilole.jpg", "/demo/salt.jpg", "/demo/langano.jpg", "/demo/mogle.jpg", "/demo/wenchi.jpg"];
+const BANNERS = ["/demo/welcome.jpg", "/demo/banner.jpg", "/demo/kilole.jpg", "/demo/salt.jpg", "/demo/langano.jpg", "/demo/mogle.jpg", "/demo/wenchi.jpg"];
 
 export default function Settings() {
   const { settings, items } = useData();
@@ -107,7 +107,7 @@ export default function Settings() {
             onClick={async () => {
               if (!confirm("Remove all items and start with an empty Lifolio? Download a backup first if you want to keep anything.")) return;
               await db.clearAll();
-              await db.putSettings({ ...settings, seeded: true, banner: settings.banner?.startsWith("/demo/") ? settings.banner : "/demo/banner.jpg" });
+              await db.putSettings({ ...settings, seeded: true, banner: settings.banner?.startsWith("/demo/") ? settings.banner : "/demo/welcome.jpg" });
               setMsg("Your Lifolio is empty and ready.");
             }}
           >
