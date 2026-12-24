@@ -2,6 +2,8 @@
 
 **Your life. Your wishes. Your experiences.**
 
+![Lifolio: wishlist, hobbies, projects and memories](docs/lifolio-cover.jpg)
+
 A personal web app for the things you want, the hobbies you love, the projects you're building and the memories you make. Install it on your phone's home screen. Everything stays on your device.
 
 ## What's inside
