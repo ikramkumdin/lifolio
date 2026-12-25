@@ -1,5 +1,5 @@
 // Lifolio service worker: keep the app shell and photos available offline.
-const CACHE = "lifolio-v8";
+const CACHE = "lifolio-v9";
 self.addEventListener("install", (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/index.html", "/manifest.webmanifest"])));
