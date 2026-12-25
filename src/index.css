@@ -206,7 +206,7 @@ img { display: block; max-width: 100%; }
 .back { display: inline-flex; align-items: center; gap: 4px; color: var(--mute); font-weight: 700; margin-bottom: 8px; }
 .filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.fchip { height: 38px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); font-weight: 700; font-size: 14px; }
+.fchip { flex: none; white-space: nowrap; height: 38px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); font-weight: 700; font-size: 14px; }
 .fchip span { color: var(--mute); font-weight: 600; margin-left: 4px; }
 .fchip.on { background: var(--side); color: var(--side-ink); border-color: var(--side); }
 .fchip.on span { color: var(--side-mute); }
@@ -232,7 +232,7 @@ select { height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid v
 .edit-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 18px; align-items: start; }
 .cover-pick { width: 100%; border: 0; padding: 0; background: none; display: flex; flex-direction: column; gap: 10px; align-items: center; font-weight: 700; color: var(--mute); }
 .cover-pick-img { width: 100%; aspect-ratio: 4/3; border-radius: 14px; }
-.cover-pick span { display: inline-flex; align-items: center; gap: 6px; }
+.cover-pick > span:last-child { display: inline-flex; align-items: center; gap: 6px; }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
 .f { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 700; color: var(--mute); border: 0; padding: 0; margin: 0; min-width: 0; }
 .f legend { margin-bottom: 6px; }
@@ -473,5 +473,11 @@ input[type=range] { accent-color: var(--brand); width: 100%; }
   .mem-body b { font-size: 16px; }
   .mem-body em { display: none; }
   .filters { flex-direction: column; align-items: stretch; }
+  .filters .chips { flex-wrap: nowrap; overflow-x: auto; width: calc(100% + 28px); margin: 0 -14px; padding: 2px 14px; scrollbar-width: none; }
+  .filters .chips::-webkit-scrollbar { display: none; }
+  .list-add, .icard-new { display: none; }
+  .form-bar { margin: 18px -14px 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--line); }
+  .form-bar .btn { flex: 1; justify-content: center; }
+  .main:has(.form-bar) { padding-bottom: 0; }
   .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
 }

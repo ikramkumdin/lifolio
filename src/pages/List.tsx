@@ -39,7 +39,7 @@ export default function List({ kind }: { kind: Kind }) {
           <h1>{title}</h1>
           <p>{sub}</p>
         </div>
-        <a className="btn btn-brand" href={`#/new/${kind}`}>
+        <a className="btn btn-brand list-add" href={`#/new/${kind}`}>
           <Icon name="plus" size={18} /> New {kind === "wish" ? "wish" : kind}
         </a>
       </header>

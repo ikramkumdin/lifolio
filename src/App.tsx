@@ -130,6 +130,7 @@ export default function App() {
       </div>
 
       {/* phone: bottom tabs + add button */}
+      {!["new", "edit"].includes(page) && (
       <nav className="tabs" aria-label="Main">
         {NAV.slice(0, 4).map(([key, label, icon]) => (
           <a key={key} href={`#/${key === "home" ? "" : key}`} className={active(key)} aria-current={active(key) ? "page" : undefined}>
@@ -142,6 +143,7 @@ export default function App() {
           <span>More</span>
         </button>
       </nav>
+      )}
       {ready && !["new", "edit", "item"].includes(page) && (
         <button className="fab" aria-label="Add new item" onClick={() => go(`new/${addKind}`)}>
           <Icon name="plus" size={26} />
