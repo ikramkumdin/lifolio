@@ -1,10 +1,10 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { logFor, saveItem } from "../actions";
 import * as db from "../db";
 import { go } from "../router";
 import { useData, usePhoto } from "../store";
 import { Bar, Cover, Icon, Photo, Ring, Stars, StatusChip } from "../ui";
-import type { Gained, Item, Session } from "../types";
+import type { Gained, Item, Milestone, Session } from "../types";
 import { DONE, STATUSES, today, uid } from "../types";
 
 const BACK = { wish: "Wishlist", hobby: "Hobbies", project: "Projects" } as const;
@@ -158,29 +158,49 @@ function Money({ it, cur, save }: { it: Item; cur: string; save: (i: Item) => Pr
 /* ── milestones ── */
 function Milestones({ it, save }: { it: Item; save: (i: Item) => Promise<void> }) {
   const [text, setText] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
+  const done = it.milestones.filter((m) => m.done).length;
+  const current = it.milestones.find((m) => m.id === open);
+  const toggle = async (m: Milestone) => {
+    const next = m.done ? { ...m, done: false, doneDate: undefined } : { ...m, done: true, progress: 100, doneDate: m.doneDate ?? today() };
+    await save({ ...it, milestones: it.milestones.map((x) => (x.id === m.id ? next : x)) });
+    if (!m.done) await logFor(it, "milestone", `${it.title}: ${m.text} done`);
+  };
   return (
     <section className="card">
-      <h2><Icon name="project" /> Milestones</h2>
-      {!it.milestones.length && <p className="muted">Break it into small steps. Progress follows your ticks.</p>}
-      <ul className="checks">
-        {it.milestones.map((m) => (
-          <li key={m.id}>
-            <label>
-              <input
-                type="checkbox"
-                checked={m.done}
-                onChange={async () => {
-                  await save({ ...it, milestones: it.milestones.map((x) => (x.id === m.id ? { ...x, done: !x.done } : x)) });
-                  if (!m.done) await logFor(it, "milestone", `${it.title}: ${m.text}`);
-                }}
-              />
-              <span>{m.text}</span>
-            </label>
-            <button className="icon-btn" aria-label={`Remove ${m.text}`} onClick={() => save({ ...it, milestones: it.milestones.filter((x) => x.id !== m.id) })}>
-              <Icon name="x" size={14} />
-            </button>
-          </li>
-        ))}
+      <div className="card-head">
+        <h2><Icon name="project" /> Milestones</h2>
+        {it.milestones.length > 0 && <span className="ms-count">{done} of {it.milestones.length} done</span>}
+      </div>
+      <p className="muted">
+        {it.milestones.length
+          ? "Tap one to add its photo, progress, quotes and what you learned."
+          : "Break it into parts you can track one by one, like each book of a reading goal."}
+      </p>
+      <ul className="ms-list">
+        {it.milestones.map((m, k) => {
+          const p = m.done ? 100 : m.progress ?? 0;
+          return (
+            <li key={m.id} className={m.done ? "done" : ""}>
+              <button type="button" className={`ms-tick ${m.done ? "on" : ""}`} aria-label={m.done ? `Mark ${m.text} as not done` : `Mark ${m.text} as done`} aria-pressed={m.done} onClick={() => toggle(m)}>
+                {m.done && <Icon name="check" size={16} />}
+              </button>
+              <button type="button" className="ms-row" onClick={() => setOpen(m.id)}>
+                {m.photos?.[0] ? <Photo refId={m.photos[0]} className="ms-thumb" /> : <span className="ms-thumb ms-num">{k + 1}</span>}
+                <span className="ms-main">
+                  <b>{m.text}</b>
+                  <small>
+                    {m.done ? `Done${m.doneDate ? ` · ${fmtDate(m.doneDate, { day: "numeric", month: "short" })}` : ""}` : p ? `In progress · ${p}%` : "Not started"}
+                    {m.rating ? ` · ${"★".repeat(m.rating)}` : ""}
+                    {m.quotes?.length ? ` · 💬 ${m.quotes.length}` : ""}
+                  </small>
+                  {!m.done && p > 0 && <span className="ms-bar"><i style={{ width: `${p}%` }} /></span>}
+                </span>
+                <Icon name="next" size={18} />
+              </button>
+            </li>
+          );
+        })}
       </ul>
       <form
         className="inline-form"
@@ -191,10 +211,121 @@ function Milestones({ it, save }: { it: Item; save: (i: Item) => Promise<void> }
           setText("");
         }}
       >
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a milestone" aria-label="New milestone" />
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a milestone, e.g. a book title" aria-label="New milestone" />
         <button className="btn btn-soft">Add</button>
       </form>
+      {current && <MilestoneSheet it={it} m={current} save={save} close={() => setOpen(null)} />}
     </section>
+  );
+}
+
+function MilestoneSheet({ it, m, save, close }: { it: Item; m: Milestone; save: (i: Item) => Promise<void>; close: () => void }) {
+  const [d, setD] = useState<Milestone>({ ...m, photos: m.photos ?? [], quotes: m.quotes ?? [] });
+  const [quote, setQuote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+  const set = <K extends keyof Milestone>(k: K, v: Milestone[K]) => setD((x) => ({ ...x, [k]: v }));
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && close();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [close]);
+
+  const store = async (next: Milestone, extraPhotos: string[] = []) => {
+    const milestones = it.milestones.map((x) => (x.id === m.id ? next : x));
+    const photos = [...it.photos, ...extraPhotos.filter((p) => !it.photos.includes(p))];
+    await save({ ...it, milestones, photos });
+  };
+  const finish = async (asDone: boolean) => {
+    setBusy(true);
+    const q = quote.trim();
+    const base = q ? { ...d, quotes: [...(d.quotes ?? []), q] } : d;
+    const next = asDone ? { ...base, done: true, progress: 100, doneDate: base.doneDate ?? today() } : base;
+    await store(next, next.photos);
+    if (asDone && !m.done) await logFor(it, "milestone", `${it.title}: ${next.text} done`);
+    close();
+  };
+  const p = d.done ? 100 : d.progress ?? 0;
+
+  return (
+    <div className="modal-bg" onClick={close}>
+      <form className="modal ms-sheet" role="dialog" aria-label={d.text} onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); finish(false); }}>
+        <div className="ms-sheet-head">
+          <input className="ms-title" value={d.text} onChange={(e) => set("text", e.target.value)} aria-label="Name" />
+          <button type="button" className="icon-btn" aria-label="Close" onClick={close}><Icon name="x" /></button>
+        </div>
+
+        <div className="ms-photos">
+          {d.photos!.map((ph) => (
+            <span key={ph} className="ms-photo">
+              <Photo refId={ph} />
+              <button type="button" aria-label="Remove photo" onClick={() => set("photos", d.photos!.filter((x) => x !== ph))}><Icon name="x" size={14} /></button>
+            </span>
+          ))}
+          <button type="button" className="ms-photo ms-add" onClick={() => file.current?.click()}>
+            <Icon name="camera" /> <span>{d.photos!.length ? "Add" : "Add a photo"}</span>
+          </button>
+          <input ref={file} type="file" accept="image/*" multiple hidden onChange={async (e) => {
+            const ids: string[] = [];
+            for (const f of Array.from(e.target.files ?? [])) ids.push(await db.savePhoto(f));
+            set("photos", [...d.photos!, ...ids]);
+            e.target.value = "";
+          }} />
+        </div>
+
+        <div className="fields">
+          <label className="f wide">Progress · {p}%
+            <input type="range" min="0" max="100" step="5" value={p} disabled={d.done} onChange={(e) => set("progress", Number(e.target.value))} />
+          </label>
+          <label className="f">Started
+            <input type="date" value={d.startDate ?? ""} onChange={(e) => set("startDate", e.target.value || undefined)} />
+          </label>
+          <label className="f">Finished
+            <input type="date" value={d.doneDate ?? ""} onChange={(e) => setD((x) => ({ ...x, doneDate: e.target.value || undefined, ...(e.target.value ? { done: true, progress: 100 } : { done: false }) }))} />
+          </label>
+
+          <div className="f wide">
+            <span className="f-label">Quotes I loved</span>
+            {d.quotes!.length > 0 && (
+              <ul className="ms-quotes">
+                {d.quotes!.map((q, i) => (
+                  <li key={i}>
+                    <blockquote>“{q}”</blockquote>
+                    <button type="button" className="icon-btn sm" aria-label="Remove quote" onClick={() => set("quotes", d.quotes!.filter((_, j) => j !== i))}><Icon name="trash" size={15} /></button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <span className="ms-quote-add">
+              <textarea rows={2} value={quote} onChange={(e) => setQuote(e.target.value)} placeholder="A line worth keeping" aria-label="New quote" />
+              <button type="button" className="btn btn-soft" disabled={!quote.trim()} onClick={() => { set("quotes", [...d.quotes!, quote.trim()]); setQuote(""); }}>Add</button>
+            </span>
+          </div>
+
+          <label className="f wide">What I learned
+            <textarea rows={3} value={d.learned ?? ""} onChange={(e) => set("learned", e.target.value)} placeholder="The idea you'll remember" />
+          </label>
+          <label className="f wide">My experience
+            <textarea rows={3} value={d.experience ?? ""} onChange={(e) => set("experience", e.target.value)} placeholder="How it felt, where you were, what it changed" />
+          </label>
+          <fieldset className="f wide">
+            <legend>My rating</legend>
+            <Stars value={d.rating ?? 0} onChange={(n) => set("rating", n || undefined)} />
+          </fieldset>
+        </div>
+
+        <div className="ms-sheet-foot">
+          <button type="button" className="btn btn-ghost ms-del" onClick={async () => {
+            if (!confirm(`Delete "${m.text}" and everything written in it?`)) return;
+            await save({ ...it, milestones: it.milestones.filter((x) => x.id !== m.id) });
+            close();
+          }}><Icon name="trash" size={16} /> Delete</button>
+          <span className="spacer" />
+          <button className="btn btn-soft" disabled={busy}>Save</button>
+          {!d.done && <button type="button" className="btn btn-brand" disabled={busy} onClick={() => finish(true)}><Icon name="check" size={18} /> Mark as done</button>}
+        </div>
+      </form>
+    </div>
   );
 }
 

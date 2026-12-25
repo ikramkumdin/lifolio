@@ -17,7 +17,20 @@ export const CATEGORIES = ["Travel", "Tech", "Learning", "Creative", "Outdoors",
 export const PRIORITIES = ["Low", "Medium", "High"] as const;
 
 export type Session = { id: string; date: string; minutes: number; note?: string };
-export type Milestone = { id: string; text: string; done: boolean };
+export type Milestone = {
+  id: string;
+  text: string;
+  done: boolean;
+  // optional detail, for milestones you track one by one (a book, a module, a trip leg)
+  progress?: number; // 0-100 while in progress
+  startDate?: string;
+  doneDate?: string;
+  photos?: string[]; // first is its cover
+  quotes?: string[];
+  learned?: string;
+  experience?: string;
+  rating?: number; // 1-5
+};
 export type Note = { id: string; date: string; text: string; photo?: string };
 
 export type Gained = {

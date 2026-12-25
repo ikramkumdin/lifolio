@@ -34,7 +34,7 @@ export const hours = (min: number) => (min < 60 ? `${min} min` : `${(min / 60).t
 export function progressOf(i: Item) {
   if (isDone(i)) return 100;
   if (i.kind === "wish" && i.budget && i.saved != null && i.status === "Saving") return Math.min(100, Math.round((i.saved / i.budget) * 100));
-  if (i.milestones.length) return Math.round((i.milestones.filter((m) => m.done).length / i.milestones.length) * 100);
+  if (i.milestones.length) return Math.round(i.milestones.reduce((a, m) => a + (m.done ? 100 : m.progress ?? 0), 0) / i.milestones.length);
   return i.progress;
 }
 
