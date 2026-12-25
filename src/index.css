@@ -408,7 +408,7 @@ input[type=range] { accent-color: var(--brand); width: 100%; }
 @media (max-width: 900px) {
   .shell { grid-template-columns: 1fr; }
   .side { display: none; }
-  .main { padding: 0 14px 120px; }
+  .main { padding: 0 14px calc(110px + env(safe-area-inset-bottom)); }
   .top { flex-wrap: wrap; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 0 10px; background: var(--bg); margin: 0 -14px; padding-left: 14px; padding-right: 14px; border-bottom: 1px solid transparent; }
   .top-brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
   .top-brand .logo-badge { box-shadow: 0 0 0 2px var(--card), 0 6px 14px -8px rgba(0,0,0,.4); }
@@ -417,9 +417,9 @@ input[type=range] { accent-color: var(--brand); width: 100%; }
   .top.searching .search { display: flex; order: 10; flex-basis: 100%; max-width: none; height: 48px; }
   .top.searching .search-btn { display: none; }
   .avatar { width: 44px; height: 44px; }
-  .fab { position: fixed; right: 18px; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 41; width: 60px; height: 60px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--brand); color: #fff; box-shadow: 0 14px 26px -10px rgba(40,50,20,.7), 0 0 0 4px var(--bg); }
+  .fab { position: fixed; right: 18px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 41; width: 60px; height: 60px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--brand); color: #fff; box-shadow: 0 14px 26px -10px rgba(40,50,20,.7), 0 0 0 4px var(--bg); }
   .fab:active { transform: scale(.95); }
-  .tabs { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 40; display: grid; grid-template-columns: repeat(5, 1fr); padding: 7px; border-radius: 24px; background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: blur(12px); border: 1px solid var(--line); box-shadow: 0 16px 34px -18px rgba(60,55,30,.55); color: var(--mute); }
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -10px 26px -18px rgba(60,55,30,.5); color: var(--mute); }
   .tabs a, .tabs button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 0 6px; min-height: 54px; border: 0; background: none; border-radius: 18px; font-size: 11.5px; font-weight: 700; color: inherit; }
   .tabs .on { background: color-mix(in srgb, var(--side) 22%, var(--card)); color: var(--wm); }
   .sheet-bg { place-items: end center; padding: 0; }
