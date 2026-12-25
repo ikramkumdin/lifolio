@@ -31,6 +31,16 @@ export type Milestone = {
   experience?: string;
   rating?: number; // 1-5
 };
+export type Repeat = "none" | "daily" | "weekly" | "monthly";
+export type Reminder = {
+  id: string;
+  text: string;
+  date: string; // first (or only) day, YYYY-MM-DD
+  time?: string; // HH:MM
+  repeat: Repeat;
+  lastDone?: string; // the last day it was ticked off
+  done?: boolean; // a one-off reminder that is finished
+};
 export type Note = { id: string; date: string; text: string; photo?: string };
 
 export type Gained = {
@@ -69,6 +79,7 @@ export type Item = {
   nextStep?: string;
   worthIt?: "yes" | "no";
   favorite?: boolean;
+  reminders?: Reminder[];
   createdAt: string;
   updatedAt: string;
 };
@@ -86,4 +97,6 @@ export type Settings = {
 };
 
 export const uid = (p = "") => p + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-export const today = () => new Date().toISOString().slice(0, 10);
+// local calendar day (not UTC), YYYY-MM-DD
+export const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const today = () => ymd(new Date());

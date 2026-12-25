@@ -1,5 +1,5 @@
 import type { Item, Kind } from "./types";
-import { ACTIVE, DONE, DROPPED } from "./types";
+import { ACTIVE, DONE, DROPPED, today } from "./types";
 
 export const isDone = (i: Item) => DONE.has(i.status);
 export const isActive = (i: Item) => ACTIVE.has(i.status);
@@ -43,7 +43,7 @@ export function weekStreak(i: Item) {
   if (!i.sessions.length) return 0;
   const week = (d: string) => Math.floor(+new Date(d + "T12:00:00") / (7 * 864e5));
   const weeks = new Set(i.sessions.map((s) => week(s.date)));
-  let w = week(new Date().toISOString().slice(0, 10)), n = 0;
+  let w = week(today()), n = 0;
   if (!weeks.has(w)) w -= 1;
   while (weeks.has(w)) { n++; w--; }
   return n;

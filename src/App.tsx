@@ -12,6 +12,9 @@ import Timeline from "./pages/Timeline";
 import Stats from "./pages/Stats";
 import Settings from "./pages/Settings";
 import Search from "./pages/Search";
+import Recap from "./pages/Recap";
+import RemindersPage from "./pages/Reminders";
+import type { Span } from "./recap";
 
 const NAV: [string, string, string][] = [
   ["home", "Home", "home"],
@@ -19,6 +22,8 @@ const NAV: [string, string, string][] = [
   ["hobbies", "Hobbies", "hobby"],
   ["projects", "Projects", "project"],
   ["memories", "Memories", "image"],
+  ["reminders", "Reminders", "bell"],
+  ["recap", "Recaps", "recap"],
   ["timeline", "Timeline", "calendar"],
   ["stats", "Statistics", "chart"],
   ["settings", "Settings", "gear"],
@@ -69,6 +74,8 @@ export default function App() {
   else if (page === "edit" && route[1]) body = <Edit id={route[1]} />;
   else if (page === "memories") body = <Memories />;
   else if (page === "timeline") body = <Timeline />;
+  else if (page === "reminders") body = <RemindersPage />;
+  else if (page === "recap") body = <Recap key={route.join("/")} span={(["week", "month", "year"].includes(route[1]) ? route[1] : "week") as Span} offset={Math.min(0, Number(route[2]) || 0)} />;
   else if (page === "stats") body = <Stats />;
   else if (page === "settings") body = <Settings />;
   else body = <Home />;

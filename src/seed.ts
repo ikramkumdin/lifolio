@@ -8,6 +8,12 @@ const m = (text: string, done = false) => ({ id: uid("m_"), text, done });
 const s = (date: string, minutes: number, note?: string) => ({ id: uid("s_"), date, minutes, note });
 const n = (date: string, text: string, photo?: string) => ({ id: uid("n_"), date, text, photo });
 
+function nextSat() {
+  const d = new Date();
+  d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7));
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 function item(p: Partial<Item> & Pick<Item, "kind" | "title" | "status">): Item {
   const now = new Date().toISOString();
   return {
@@ -81,6 +87,7 @@ export function demoData(): { items: Item[]; events: LifeEvent[] } {
     ],
     milestones: [m("Learn the exposure triangle", true), m("Shoot one sunrise and one sunset", true), m("Edit 20 photos in Lightroom", true), m("Make a printed book", false), m("Buy a real camera", false)],
     nextStep: "Practise portraits of friends.",
+    reminders: [{ id: uid("r_"), text: "Golden hour photo walk", date: nextSat(), time: "17:30", repeat: "weekly" }],
   });
 
   const macbook = item({

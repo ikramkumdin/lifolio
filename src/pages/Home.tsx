@@ -2,6 +2,10 @@ import { useMemo, useState } from "react";
 import * as db from "../db";
 import { go } from "../router";
 import { useData, usePhoto, WELCOME } from "../store";
+import { HomeReminders } from "./Reminders";
+import { allReminders } from "../reminders";
+import { headline, period, recap } from "../recap";
+import { today } from "../types";
 import { Bar, Cover, Icon, Ring } from "../ui";
 import { ago, fmtDate, isActive, isDone, progressOf, quoteOfDay } from "../util";
 import type { Item } from "../types";
@@ -118,6 +122,11 @@ export default function Home() {
         </a>
       </section>
 
+      <div className={`home-now ${allReminders(items).length ? "" : "solo"}`}>
+        <HomeReminders />
+        <WeekCard />
+      </div>
+
       <div className="grid-main">
         <section className="card journey">
           <div className="card-head">
@@ -223,6 +232,36 @@ export default function Home() {
         )}
       </section>
     </div>
+  );
+}
+
+function WeekCard() {
+  const { items, events } = useData();
+  const p = period("week", 0);
+  const r = recap(items, events, p);
+  const max = Math.max(1, ...r.activity.map((a) => a.score));
+  const t = today();
+  return (
+    <section className="card week-card">
+      <div className="card-head">
+        <h2><Icon name="recap" /> Your week so far</h2>
+        <a href="#/recap/week/0" className="more">Recap <Icon name="next" size={14} /></a>
+      </div>
+      <p className="week-line">{headline(r, p)}</p>
+      <div className="week-days" aria-hidden="true">
+        {r.activity.map((a) => (
+          <span key={a.start} className={`${a.start === t ? "today" : ""} ${a.start > t ? "future" : ""}`}>
+            <i style={{ height: `${a.score ? Math.max(18, (a.score / max) * 100) : 8}%` }} className={a.score ? "" : "zero"} />
+            <small>{a.label}</small>
+          </span>
+        ))}
+      </div>
+      <div className="week-links">
+        <a href="#/recap/week/-1">Last week</a>
+        <a href="#/recap/month/0">This month</a>
+        <a href="#/recap/year/0">This year</a>
+      </div>
+    </section>
   );
 }
 

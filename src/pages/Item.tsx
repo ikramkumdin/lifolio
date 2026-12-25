@@ -3,6 +3,7 @@ import { logFor, saveItem } from "../actions";
 import * as db from "../db";
 import { go } from "../router";
 import { useData, usePhoto } from "../store";
+import { ItemReminders } from "./Reminders";
 import { Bar, Cover, Icon, Photo, Ring, Stars, StatusChip } from "../ui";
 import type { Gained, Item, Milestone, Session } from "../types";
 import { DONE, STATUSES, today, uid } from "../types";
@@ -64,6 +65,7 @@ export default function ItemPage({ id }: { id: string }) {
           {it.kind === "wish" && !done && <Money it={it} cur={settings.currency} save={save} />}
           {it.kind !== "wish" && <Milestones it={it} save={save} />}
           {it.kind === "hobby" && <Practice it={it} save={save} />}
+          {!isDone(it) && <ItemReminders it={it} />}
           <Journal it={it} save={save} />
           <Gallery it={it} save={save} />
         </div>
