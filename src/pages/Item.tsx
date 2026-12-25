@@ -4,7 +4,7 @@ import * as db from "../db";
 import { go } from "../router";
 import { useData, usePhoto } from "../store";
 import { Bar, Cover, Icon, Photo, Ring, Stars, StatusChip } from "../ui";
-import type { Gained, Item } from "../types";
+import type { Gained, Item, Session } from "../types";
 import { DONE, STATUSES, today, uid } from "../types";
 
 const BACK = { wish: "Wishlist", hobby: "Hobbies", project: "Projects" } as const;
@@ -206,6 +206,8 @@ function Practice({ it, save }: { it: Item; save: (i: Item) => Promise<void> }) 
   const total = it.sessions.reduce((a, s) => a + s.minutes, 0);
   const streak = weekStreak(it);
   const sorted = [...it.sessions].sort((a, b) => b.date.localeCompare(a.date));
+  const [editing, setEditing] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
   return (
     <section className="card">
       <h2><Icon name="clock" /> Practice</h2>
@@ -232,15 +234,77 @@ function Practice({ it, save }: { it: Item; save: (i: Item) => Promise<void> }) 
         <button className="btn btn-soft">Log session</button>
       </form>
       <ul className="sessions">
-        {sorted.slice(0, 6).map((s) => (
-          <li key={s.id}>
-            <span>{fmtDate(s.date, { month: "short", day: "numeric" })}</span>
-            <b>{hours(s.minutes)}</b>
-            <em>{s.note}</em>
-          </li>
-        ))}
+        {(all ? sorted : sorted.slice(0, 6)).map((s) =>
+          editing === s.id ? (
+            <li key={s.id} className="sess-edit">
+              <SessionEdit
+                s={s}
+                onCancel={() => setEditing(null)}
+                onSave={async (next) => {
+                  await save({ ...it, sessions: it.sessions.map((x) => (x.id === s.id ? next : x)) });
+                  setEditing(null);
+                }}
+              />
+            </li>
+          ) : (
+            <li key={s.id}>
+              <span>{fmtDate(s.date, { month: "short", day: "numeric" })}</span>
+              <b>{hours(s.minutes)}</b>
+              <em>{s.note}</em>
+              <span className="sess-acts">
+                <button type="button" className="icon-btn sm" aria-label={`Edit session of ${fmtDate(s.date)}`} onClick={() => setEditing(s.id)}>
+                  <Icon name="edit" size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn sm"
+                  aria-label={`Delete session of ${fmtDate(s.date)}`}
+                  onClick={async () => {
+                    if (!confirm(`Delete the ${hours(s.minutes)} session on ${fmtDate(s.date)}?`)) return;
+                    await save({ ...it, sessions: it.sessions.filter((x) => x.id !== s.id) });
+                  }}
+                >
+                  <Icon name="trash" size={16} />
+                </button>
+              </span>
+            </li>
+          ),
+        )}
       </ul>
+      {sorted.length > 6 && (
+        <button type="button" className="link-like more-link" onClick={() => setAll(!all)}>
+          {all ? "Show fewer" : `Show all ${sorted.length} sessions`}
+        </button>
+      )}
     </section>
+  );
+}
+
+function SessionEdit({ s, onSave, onCancel }: { s: Session; onSave: (s: Session) => Promise<void>; onCancel: () => void }) {
+  const [date, setDate] = useState(s.date);
+  const [min, setMin] = useState(String(s.minutes));
+  const [note, setNote] = useState(s.note ?? "");
+  return (
+    <form
+      className="inline-form wrap"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const m = Number(min);
+        if (!m || !date) return;
+        await onSave({ ...s, date, minutes: m, note: note.trim() || undefined });
+      }}
+    >
+      <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Date" />
+      <span className="min-wrap">
+        <input type="number" min="1" inputMode="numeric" value={min} onChange={(e) => setMin(e.target.value)} aria-label="Minutes" />
+        <span className="unit">min</span>
+      </span>
+      <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What did you do? (optional)" aria-label="Session note" />
+      <div className="sess-btns">
+        <button type="button" className="btn btn-ghost" onClick={onCancel}>Cancel</button>
+        <button className="btn btn-brand">Save</button>
+      </div>
+    </form>
   );
 }
 

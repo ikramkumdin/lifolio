@@ -278,8 +278,17 @@ input[type=range] { accent-color: var(--brand); width: 100%; }
 .mini-stats span { min-width: 0; padding: 12px 8px; border-radius: 14px; background: var(--t-cream); text-align: center; }
 .mini-stats b { display: block; font-size: 20px; } .mini-stats small { color: var(--mute); }
 .sessions { list-style: none; margin: 12px 0 0; padding: 0; }
-.sessions li { display: grid; grid-template-columns: 70px 60px 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 15px; }
-.sessions span { color: var(--mute); } .sessions em { color: var(--mute); }
+.sessions li { display: grid; grid-template-columns: 70px 60px 1fr auto; align-items: center; gap: 10px; padding: 4px 0; border-bottom: 1px dashed var(--line); font-size: 15px; }
+.sessions span { color: var(--mute); } .sessions em { color: var(--mute); min-width: 0; }
+.sessions li.sess-edit { display: block; padding: 10px 0; }
+.sess-edit form { padding: 12px; border-radius: 14px; background: var(--t-cream); }
+.min-wrap { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.min-wrap input { width: 80px; }
+.sess-edit input[aria-label="Session note"] { flex-basis: 100%; }
+.sess-btns { display: flex; justify-content: flex-end; gap: 8px; flex-basis: 100%; }
+.sess-acts { display: flex; gap: 2px; }
+.icon-btn.sm { width: 40px; height: 40px; }
+.more-link { border: 0; background: none; padding: 10px 0 0; cursor: pointer; }
 .note-form { display: flex; flex-direction: column; gap: 8px; }
 .note-actions { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
 .note-prev { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; margin-right: auto; }
@@ -467,7 +476,8 @@ input[type=range] { accent-color: var(--brand); width: 100%; }
   .item-hero { min-height: 280px; }
   .item-hero-copy { padding: 18px; }
   .cards { grid-template-columns: 1fr; }
-  .sessions li { grid-template-columns: 60px 54px 1fr; }
+  .sessions li { grid-template-columns: 56px 50px 1fr auto; gap: 6px; font-size: 14px; }
+  .icon-btn.sm { width: 38px; height: 38px; }
   .mem-grid { grid-template-columns: 1fr 1fr; gap: 18px 12px; }
   .mem { padding: 8px 8px 12px; }
   .mem-body b { font-size: 16px; }
