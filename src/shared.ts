@@ -18,6 +18,7 @@ export type SharedWish = {
   boughtOn?: string;
   createdAt: string;
   updatedAt?: string;
+  trip?: { journalId: string; destination?: string; startDate?: string; endDate?: string }; // a trip planned in Hikaya
   lf?: Item & { imgSig?: string };
 };
 
@@ -32,7 +33,7 @@ export function fromShared(s: SharedWish): Item {
   const lf = s.lf;
   const base: Item = lf
     ? { ...lf }
-    : { id: s.id, kind: "wish", title: s.name, category: "Other", description: "", status: "Want", priority: "Medium", progress: 0, sessions: [], milestones: [], notes: [], photos: [], gained: {}, createdAt: s.createdAt, updatedAt: s.updatedAt ?? s.createdAt };
+    : { id: s.id, kind: "wish", title: s.name, category: s.trip ? "Travel" : "Other", description: "", status: "Want", priority: "Medium", progress: 0, sessions: [], milestones: [], notes: [], photos: [], gained: {}, createdAt: s.createdAt, updatedAt: s.updatedAt ?? s.createdAt, targetDate: s.trip?.startDate };
   delete (base as { imgSig?: string }).imgSig;
   const status = lf && toStatus(lf.status) === s.status ? lf.status : FROM(s.status, s.goalId);
   const cover = !lf || sig(s.image) !== lf.imgSig ? s.image : lf.cover ?? s.image;
@@ -73,6 +74,7 @@ export async function toShared(item: Item, prev: SharedWish | undefined, mainCur
     image,
     note: item.description?.trim() || undefined,
     goalId: prev?.goalId,
+    trip: prev?.trip,
     status,
     boughtOn: done ? item.completedDate ?? prev?.boughtOn ?? today() : undefined,
     createdAt: prev?.createdAt ?? item.createdAt,
