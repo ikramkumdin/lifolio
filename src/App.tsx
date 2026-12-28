@@ -1,6 +1,7 @@
+import { CopyBanner, CopyPrompt, SignIn, SyncBanner } from "./pages/Account";
 import { useEffect, useState } from "react";
 import { go, useRoute } from "./router";
-import { useData } from "./store";
+import { useAccount, useData } from "./store";
 import { Icon } from "./ui";
 import { PATH_KIND } from "./util";
 import Home from "./pages/Home";
@@ -50,6 +51,14 @@ function Badge({ size = 44 }: { size?: number }) {
 }
 
 export default function App() {
+  const { mode, copy } = useAccount();
+  if (mode === "loading") return <div className="loading gate-loading"><img src="/brand/badge.png" alt="" width={72} height={72} /><p>Opening your Lifolio…</p></div>;
+  if (mode === "signedOut") return <SignIn />;
+  if (copy?.blocking) return <CopyPrompt />;
+  return <Shell />;
+}
+
+function Shell() {
   const route = useRoute();
   const { ready, settings } = useData();
   const [q, setQ] = useState("");
@@ -133,7 +142,7 @@ export default function App() {
             {initials}
           </a>
         </header>
-        <main className="content">{body}</main>
+        <main className="content"><SyncBanner /><CopyBanner />{body}</main>
       </div>
 
       {/* phone: bottom tabs + add button */}

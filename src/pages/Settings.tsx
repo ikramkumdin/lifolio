@@ -1,12 +1,14 @@
 import { useRef, useState } from "react";
 import * as db from "../db";
-import { useData, usePhoto } from "../store";
+import { hasFirebase } from "../firebase";
+import { useAccount, useData, usePhoto } from "../store";
 import { Icon } from "../ui";
 
 const BANNERS = ["/demo/welcome.jpg", "/demo/banner.jpg", "/demo/kilole.jpg", "/demo/salt.jpg", "/demo/langano.jpg", "/demo/mogle.jpg", "/demo/wenchi.jpg"];
 
 export default function Settings() {
   const { settings, items } = useData();
+  const { mode, user, signOutNow } = useAccount();
   const [name, setName] = useState(settings.name);
   const [msg, setMsg] = useState("");
   const bannerFile = useRef<HTMLInputElement>(null);
@@ -30,9 +32,24 @@ export default function Settings() {
       <header className="page-head">
         <div>
           <h1>Settings</h1>
-          <p>Lifolio keeps everything on this device. Nothing is uploaded anywhere.</p>
+          <p>{mode === "cloud" ? "Your Lifolio is saved in your Google account and synced across your devices." : "Lifolio is keeping everything on this phone only."}</p>
         </div>
       </header>
+
+      <section className="card account-card">
+        <h2>Account</h2>
+        {mode === "cloud" ? (
+          <>
+            <p>Signed in as <b>{user?.email}</b>. Everything you add is saved to your account; without internet it's kept on this phone and syncs when you're back online.</p>
+            <div className="row-btns"><button className="btn btn-soft" onClick={() => confirm("Sign out of Lifolio on this device? Your data stays safe in your account.") && signOutNow()}><Icon name="logout" size={18} /> Sign out</button></div>
+          </>
+        ) : hasFirebase ? (
+          <>
+            <p><b>Not signed in.</b> Your Lifolio is only on this phone. If the phone is lost or its storage is cleared, it's gone.</p>
+            <div className="row-btns"><button className="btn btn-brand" onClick={signOutNow}>Sign in with Google</button></div>
+          </>
+        ) : <p>Lifolio is keeping everything on this phone only.</p>}
+      </section>
 
       <section className="card">
         <h2>You</h2>
@@ -74,7 +91,7 @@ export default function Settings() {
 
       <section className="card">
         <h2>Backup</h2>
-        <p className="muted">Your data lives only in this browser. Download a backup now and then, and after big changes.</p>
+        <p className="muted">{mode === "cloud" ? "Your account keeps everything safe. A backup file is an extra copy you can keep in Google Drive." : "Your data lives only in this browser. Download a backup now and then, and after big changes."}</p>
         <div className="row-btns">
           <button className="btn btn-brand" onClick={backup}><Icon name="download" size={18} /> Download backup</button>
           <button className="btn btn-soft" onClick={() => restore.current?.click()}><Icon name="upload" size={18} /> Restore from backup</button>
