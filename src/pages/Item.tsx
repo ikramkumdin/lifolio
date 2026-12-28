@@ -62,7 +62,7 @@ export default function ItemPage({ id }: { id: string }) {
         <div className="col">
           {done && <GainedCard it={it} onEdit={() => setReflect(true)} />}
 
-          {it.kind === "wish" && !done && <Money it={it} cur={settings.currency} save={save} />}
+          {it.kind === "wish" && !done && <Money it={it} cur={it.currency ?? settings.currency} save={save} />}
           {it.kind !== "wish" && <Milestones it={it} save={save} />}
           {it.kind === "hobby" && <Practice it={it} save={save} />}
           {!isDone(it) && <ItemReminders it={it} />}

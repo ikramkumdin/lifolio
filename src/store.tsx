@@ -30,9 +30,11 @@ export const WELCOME = "/demo/welcome.jpg";
 const LOCAL_ONLY = "lifolio-this-device-only";
 
 async function seedDemo(s: Settings) {
+  // signed in, the wishlist is shared with MIZAN: don't put example wishes there
   const { items, events } = demoData();
-  for (const it of items) await db.putItem(it);
-  for (const e of events) await db.logEvent(e);
+  const skip = new Set(db.sharedWishes() ? items.filter((i) => i.kind === "wish").map((i) => i.id) : []);
+  for (const it of items) if (!skip.has(it.id)) await db.putItem(it);
+  for (const e of events) if (!skip.has(e.itemId)) await db.logEvent(e);
   await db.putSettings({ ...s, seeded: true, banner: s.banner ?? WELCOME, bannerV: 2 });
 }
 async function upgradeSettings(s: Settings) {

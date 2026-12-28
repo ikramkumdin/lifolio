@@ -4,16 +4,19 @@ import { collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, setDoc, writeB
 import { fs } from "./firebase";
 import * as local from "./local";
 import type { Item, LifeEvent, Settings } from "./types";
+import { fromShared, toShared, type SharedWish } from "./shared";
 import { uid as newId } from "./types";
 
 const DEFAULT_SETTINGS: Settings = { name: "", theme: "sage", currency: "ETB" };
 
 let me: string | null = null;
 let offs: Unsubscribe[] = [];
-const items = new Map<string, Item>();
+const items = new Map<string, Item>(); // hobbies and projects (lifolio_items)
+const wishes = new Map<string, SharedWish>(); // the wishlist shared with MIZAN (wishes)
+const moving = new Set<string>();
 const events = new Map<string, LifeEvent>();
 let settings: Settings | undefined;
-let loaded = { items: false, events: false, settings: false, settingsFromServer: false };
+let loaded = { items: false, wishes: false, events: false, settings: false, settingsFromServer: false };
 const photoCache = new Map<string, Blob>();
 
 const listeners = new Set<() => void>();
@@ -28,7 +31,7 @@ const col = (name: string) => collection(fs!, "users", me!, name);
 const ref = (name: string, id: string) => doc(fs!, "users", me!, name, id);
 
 export const active = () => !!me;
-export const isReady = () => loaded.items && loaded.events && loaded.settings;
+export const isReady = () => loaded.items && loaded.wishes && loaded.events && loaded.settings;
 /** true once the server (not just the cache on this phone) has answered whether settings exist */
 export const settingsChecked = () => loaded.settingsFromServer;
 export const hasCloudSettings = () => !!settings;
@@ -37,7 +40,8 @@ export function start(uid: string) {
   stop();
   me = uid;
   offs = [
-    onSnapshot(col("lifolio_items"), (s) => { items.clear(); s.forEach((d) => items.set(d.id, d.data() as Item)); loaded.items = true; changed(); }, report),
+    onSnapshot(col("lifolio_items"), (s) => { items.clear(); s.forEach((d) => items.set(d.id, d.data() as Item)); loaded.items = true; changed(); moveWishes(); }, report),
+    onSnapshot(col("wishes"), (s) => { wishes.clear(); s.forEach((d) => wishes.set(d.id, { ...(d.data() as SharedWish), id: d.id })); loaded.wishes = true; changed(); moveWishes(); }, report),
     onSnapshot(col("lifolio_events"), (s) => { events.clear(); s.forEach((d) => events.set(d.id, d.data() as LifeEvent)); loaded.events = true; changed(); }, report),
     onSnapshot(ref("lifolio_meta", "settings"), { includeMetadataChanges: true }, (s) => {
       settings = s.exists() ? (s.data() as Settings) : undefined;
@@ -52,22 +56,55 @@ export function stop() {
   offs = [];
   me = null;
   items.clear(); events.clear(); settings = undefined; photoCache.clear();
-  loaded = { items: false, events: false, settings: false, settingsFromServer: false };
+  loaded = { items: false, wishes: false, events: false, settings: false, settingsFromServer: false };
+  wishes.clear(); moving.clear();
   syncError = undefined;
 }
 
 /* ── same functions as local.ts ── */
-export const getItems = async () => [...items.values()];
+export const getItems = async () => [...[...items.values()].filter((i) => i.kind !== "wish"), ...[...wishes.values()].map(fromShared)];
+const mainCurrency = () => settings?.currency ?? DEFAULT_SETTINGS.currency;
 export async function putItem(item: Item) {
   item.updatedAt = new Date().toISOString();
-  items.set(item.id, item); changed();
-  setDoc(ref("lifolio_items", item.id), item).catch(report);
+  if (item.kind === "wish") {
+    const w = await toShared(item, wishes.get(item.id), mainCurrency(), getPhoto);
+    wishes.set(w.id, w);
+    setDoc(ref("wishes", w.id), w).catch(report);
+    if (items.delete(item.id)) deleteDoc(ref("lifolio_items", item.id)).catch(report);
+  } else {
+    items.set(item.id, item);
+    setDoc(ref("lifolio_items", item.id), item).catch(report);
+    if (wishes.delete(item.id)) deleteDoc(ref("wishes", item.id)).catch(report);
+  }
+  changed();
 }
 export async function deleteItem(id: string) {
-  items.delete(id);
-  deleteDoc(ref("lifolio_items", id)).catch(report);
+  if (wishes.delete(id)) deleteDoc(ref("wishes", id)).catch(report);
+  if (items.delete(id)) deleteDoc(ref("lifolio_items", id)).catch(report);
   for (const e of [...events.values()].filter((e) => e.itemId === id)) { events.delete(e.id); deleteDoc(ref("lifolio_events", e.id)).catch(report); }
   changed();
+}
+
+/** Wishes saved the old way (or copied from this phone, or from a backup) move into the shared list.
+ *  One with the same name already there (added in MIZAN) is merged into it instead of listed twice. */
+async function moveWishes() {
+  if (!loaded.items || !loaded.wishes || !me) return;
+  const todo = [...items.values()].filter((i) => i.kind === "wish" && !moving.has(i.id));
+  for (const it of todo) {
+    moving.add(it.id);
+    const twin = wishes.has(it.id) ? wishes.get(it.id) : [...wishes.values()].find((w) => !w.lf && w.name.trim().toLowerCase() === it.title.trim().toLowerCase());
+    const id = twin?.id ?? it.id;
+    const merged: Item = twin ? { ...it, id, budget: it.budget ?? (twin.price || undefined), link: it.link || twin.link, description: it.description || twin.note || "", cover: it.cover ?? twin.image } : it;
+    const w = await toShared(merged, twin, mainCurrency(), getPhoto);
+    wishes.set(id, w);
+    items.delete(it.id);
+    const b = writeBatch(fs!);
+    b.set(ref("wishes", id), w);
+    b.delete(ref("lifolio_items", it.id));
+    if (id !== it.id) for (const e of [...events.values()].filter((e) => e.itemId === it.id)) { const ne = { ...e, itemId: id }; events.set(e.id, ne); b.set(ref("lifolio_events", e.id), ne); }
+    b.commit().catch(report);
+  }
+  if (todo.length) changed();
 }
 export const getEvents = async () => [...events.values()];
 export async function logEvent(e: Omit<LifeEvent, "id" | "at"> & { at?: string }) {
@@ -144,15 +181,20 @@ export async function importBackup(file: File, mode: "merge" | "replace") {
   if (data.settings && mode === "replace") putSettings(data.settings);
 }
 export async function clearAll(notify = true) {
-  const ids = [...items.keys()].map((id) => ["lifolio_items", id]).concat([...events.keys()].map((id) => ["lifolio_events", id]));
+  // the wishlist is shared with MIZAN, so it stays (and so do the stories, photos and history of each wish)
+  const keep = new Set(wishes.keys());
+  const ids = [...items.keys()].map((id) => ["lifolio_items", id]).concat([...events.values()].filter((e) => !keep.has(e.itemId)).map((e) => ["lifolio_events", e.id]));
+  const used = new Set<string>();
+  for (const w of wishes.values()) { const it = fromShared(w); [it.cover, ...it.photos, ...it.notes.map((n) => n.photo), ...it.milestones.flatMap((m) => m.photos ?? [])].forEach((p) => p && used.add(p)); }
   const ps = await getDocs(col("lifolio_photos"));
-  ps.forEach((d) => ids.push(["lifolio_photos", d.id]));
+  ps.forEach((d) => { if (!used.has(d.id)) ids.push(["lifolio_photos", d.id]); });
   for (let i = 0; i < ids.length; i += 400) {
     const b = writeBatch(fs!);
     for (const [n, id] of ids.slice(i, i + 400)) b.delete(ref(n, id));
     b.commit().catch(report);
   }
-  items.clear(); events.clear(); photoCache.clear();
+  items.clear();
+  for (const e of [...events.values()]) if (!keep.has(e.itemId)) events.delete(e.id);
   if (notify) changed();
 }
 

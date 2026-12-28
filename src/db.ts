@@ -22,3 +22,5 @@ export const exportBackup = () => use().exportBackup();
 export const importBackup = (f: File, mode: "merge" | "replace") => use().importBackup(f, mode);
 export const clearAll = () => use().clearAll();
 export const persist = local.persist;
+/** signed in: the wishlist lives in your account's shared list, the same one MIZAN uses */
+export const sharedWishes = () => cloud.active();

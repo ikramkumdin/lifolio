@@ -86,7 +86,7 @@ export default function List({ kind }: { kind: Kind }) {
                 <StatusChip status={i.status} />
               </span>
               {kind === "wish" && i.budget ? (
-                <small>{i.saved ? `${money(i.saved, settings.currency)} of ` : ""}{money(i.budget, settings.currency)}</small>
+                <small>{i.saved ? `${money(i.saved, i.currency ?? settings.currency)} of ` : ""}{money(i.budget, i.currency ?? settings.currency)}</small>
               ) : i.targetDate ? (
                 <small>Due {fmtDate(i.targetDate)}</small>
               ) : null}

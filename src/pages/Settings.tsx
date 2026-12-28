@@ -122,7 +122,7 @@ export default function Settings() {
           <button
             className="btn btn-soft"
             onClick={async () => {
-              if (!confirm("Remove all items and start with an empty Lifolio? Download a backup first if you want to keep anything.")) return;
+              if (!confirm(db.sharedWishes() ? "Remove all hobbies, projects and their history? Your wishlist is shared with MIZAN, so it stays (delete wishes one by one). Download a backup first if you want to keep anything." : "Remove all items and start with an empty Lifolio? Download a backup first if you want to keep anything.")) return;
               await db.clearAll();
               await db.putSettings({ ...settings, seeded: true, banner: settings.banner?.startsWith("/demo/") ? settings.banner : "/demo/welcome.jpg" });
               setMsg("Your Lifolio is empty and ready.");

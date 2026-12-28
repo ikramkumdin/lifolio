@@ -68,6 +68,7 @@ export type Item = {
   budget?: number; // estimated cost / price
   spent?: number; // actual cost
   saved?: number; // savings toward it (wishlist)
+  currency?: string; // wishlist: the price's currency (shared with MIZAN); otherwise your main currency
   link?: string;
   skillLevel?: string; // hobbies
   sessions: Session[];
