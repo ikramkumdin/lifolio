@@ -659,3 +659,9 @@ input[type=range] { accent-color: var(--brand); width: 100%; }
 .mini-x { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(30, 30, 25, .62); color: #fff; cursor: pointer; }
 .mini-x:hover { background: rgba(180, 50, 40, .85); }
 .fact-link { display: inline-flex; align-items: center; gap: 4px; color: var(--brand); font-weight: 700; }
+
+/* copy a hobby or project to the wishlist */
+.to-wish { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.to-wish h3 { margin: 0; }
+.to-wish p { margin: 0; }
+.to-wish.on { background: linear-gradient(135deg, var(--card, #fffdf8), #f3ecdc); }

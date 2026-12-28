@@ -68,6 +68,8 @@ export type Item = {
   budget?: number; // estimated cost / price
   spent?: number; // actual cost
   saved?: number; // savings toward it (wishlist)
+  wishId?: string; // a hobby or project: its copy on the wishlist (for the money it needs)
+  fromItem?: string; // a wish: the hobby or project it was copied from
   currency?: string; // the currency of this item's price, budget, saved and spent (empty: your main currency)
   link?: string;
   skillLevel?: string; // hobbies

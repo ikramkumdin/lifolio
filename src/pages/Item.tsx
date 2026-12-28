@@ -103,6 +103,9 @@ export default function ItemPage({ id }: { id: string }) {
             )}
           </section>
 
+          {it.kind !== "wish" && <ToWishlist it={it} save={save} />}
+          {it.kind === "wish" && it.fromItem && <FromItem id={it.fromItem} />}
+
           {it.nextStep && (
             <section className="card next">
               <h3><Icon name="flag" size={18} /> Next step</h3>
@@ -721,5 +724,70 @@ function Reflect({ it, save, close, cur }: { it: Item; save: (i: Item) => Promis
         </div>
       </form>
     </div>
+  );
+}
+
+/* ── a hobby or project that needs money: copy it to the wishlist (shared with MIZAN, where you can save for it) ── */
+function ToWishlist({ it, save }: { it: Item; save: (i: Item) => Promise<void> }) {
+  const { items, settings } = useData();
+  const wish = it.wishId ? items.find((w) => w.id === it.wishId) : undefined;
+  const [busy, setBusy] = useState(false);
+  if (wish)
+    return (
+      <section className="card to-wish on">
+        <h3>💰 On your wishlist</h3>
+        <p className="muted small">{wish.budget ? `${money(wish.budget, curOf(wish, settings.currency))} · ` : ""}{wish.status}</p>
+        <a className="btn btn-soft" href={`#/item/${wish.id}`}>Open the wish</a>
+      </section>
+    );
+  async function copy() {
+    setBusy(true);
+    const now = new Date().toISOString();
+    const w: Item = {
+      id: uid("i_"),
+      kind: "wish",
+      title: it.title,
+      category: it.category,
+      description: it.description,
+      cover: it.cover,
+      status: "Want",
+      priority: it.priority,
+      progress: 0,
+      budget: it.budget,
+      currency: it.currency,
+      link: it.link,
+      targetDate: it.targetDate,
+      fromItem: it.id,
+      sessions: [],
+      milestones: [],
+      notes: [],
+      photos: it.cover ? [it.cover] : [],
+      gained: {},
+      createdAt: now,
+      updatedAt: now,
+    };
+    await db.putItem(w);
+    await save({ ...it, wishId: w.id });
+    await logFor(w, "created", `Added ${w.title} to the wishlist`);
+    go(`edit/${w.id}`); // set the price and what it needs
+  }
+  return (
+    <section className="card to-wish">
+      <h3>💰 Needs money?</h3>
+      <p className="muted small">Gear, lessons, fees… Copy this {it.kind} to your wishlist to set a price and save for it{db.sharedWishes() ? " in MIZAN" : ""}. This {it.kind} stays as it is.</p>
+      <button className="btn btn-soft" disabled={busy} onClick={copy}>{busy ? "Adding…" : "Add to wishlist"}</button>
+    </section>
+  );
+}
+
+function FromItem({ id }: { id: string }) {
+  const { items } = useData();
+  const src = items.find((i) => i.id === id);
+  if (!src) return null;
+  return (
+    <section className="card to-wish on">
+      <h3>{src.kind === "hobby" ? "🎨 From your hobby" : "📌 From your project"}</h3>
+      <a className="btn btn-soft" href={`#/item/${src.id}`}>{src.title}</a>
+    </section>
   );
 }
