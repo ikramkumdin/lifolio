@@ -77,6 +77,9 @@ export async function savePhoto(file: Blob): Promise<string> {
   await req((await store("photos", "readwrite")).put(small, id));
   return id;
 }
+export async function deletePhoto(id: string) {
+  await req((await store("photos", "readwrite")).delete(id));
+}
 export async function getPhoto(id: string): Promise<Blob | undefined> {
   return req((await store("photos")).get(id)) as Promise<Blob | undefined>;
 }

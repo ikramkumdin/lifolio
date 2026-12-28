@@ -16,6 +16,8 @@ export const getEvents = () => use().getEvents();
 export const logEvent = (e: Omit<LifeEvent, "id" | "at"> & { at?: string }) => use().logEvent(e);
 export const savePhoto = (f: Blob) => use().savePhoto(f);
 export const getPhoto = (id: string) => use().getPhoto(id);
+/** remove a stored photo (only ones saved in Lifolio; example and shared pictures aren't stored there) */
+export const deletePhoto = (id: string) => (id.startsWith("p_") ? use().deletePhoto(id) : Promise.resolve());
 export const getSettings = () => use().getSettings();
 export const putSettings = (s: Settings) => use().putSettings(s);
 export const exportBackup = () => use().exportBackup();

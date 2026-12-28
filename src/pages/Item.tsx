@@ -5,7 +5,7 @@ import { go } from "../router";
 import { useData, usePhoto } from "../store";
 import { ItemReminders } from "./Reminders";
 import { Bar, Cover, Icon, Photo, Ring, Stars, StatusChip } from "../ui";
-import type { Gained, Item, Milestone, Session } from "../types";
+import type { Gained, Item, Milestone, Note, Session } from "../types";
 import { DONE, STATUSES, today, uid } from "../types";
 
 const BACK = { wish: "Wishlist", hobby: "Hobbies", project: "Projects" } as const;
@@ -63,7 +63,7 @@ export default function ItemPage({ id }: { id: string }) {
           {done && <GainedCard it={it} onEdit={() => setReflect(true)} />}
 
           {it.kind === "wish" && !done && <Money it={it} cur={curOf(it, settings.currency)} save={save} />}
-          {it.kind !== "wish" && <Milestones it={it} save={save} />}
+          <Milestones it={it} save={save} />
           {it.kind === "hobby" && <Practice it={it} save={save} />}
           {!isDone(it) && <ItemReminders it={it} />}
           <Journal it={it} save={save} />
@@ -92,6 +92,7 @@ export default function ItemPage({ id }: { id: string }) {
               {it.targetDate && <><dt>Target</dt><dd>{fmtDate(it.targetDate)}</dd></>}
               {it.completedDate && <><dt>Completed</dt><dd>{fmtDate(it.completedDate)}</dd></>}
               {it.skillLevel && <><dt>Skill level</dt><dd>{it.skillLevel}</dd></>}
+              {it.link && <><dt>Link</dt><dd><a className="fact-link" href={it.link} target="_blank" rel="noreferrer">{(() => { try { return new URL(it.link).hostname.replace(/^www\./, ""); } catch { return "Open"; } })()} <Icon name="link" size={13} /></a></dd></>}
               {it.kind !== "wish" && it.budget != null && <><dt>Budget</dt><dd>{money(it.budget, curOf(it, settings.currency))}</dd></>}
               {it.spent != null && <><dt>Spent</dt><dd>{money(it.spent, curOf(it, settings.currency))}</dd></>}
             </dl>
@@ -171,13 +172,13 @@ function Milestones({ it, save }: { it: Item; save: (i: Item) => Promise<void> }
   return (
     <section className="card">
       <div className="card-head">
-        <h2><Icon name="project" /> Milestones</h2>
+        <h2><Icon name="project" /> {it.kind === "wish" ? "Steps" : "Milestones"}</h2>
         {it.milestones.length > 0 && <span className="ms-count">{done} of {it.milestones.length} done</span>}
       </div>
       <p className="muted">
         {it.milestones.length
           ? "Tap one to add its photo, progress, quotes and what you learned."
-          : "Break it into parts you can track one by one, like each book of a reading goal."}
+          : it.kind === "wish" ? "What needs to happen first? Compare models, save half, book the dates…" : "Break it into parts you can track one by one, like each book of a reading goal."}
       </p>
       <ul className="ms-list">
         {it.milestones.map((m, k) => {
@@ -213,7 +214,7 @@ function Milestones({ it, save }: { it: Item; save: (i: Item) => Promise<void> }
           setText("");
         }}
       >
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a milestone, e.g. a book title" aria-label="New milestone" />
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={it.kind === "wish" ? "Add a step" : "Add a milestone, e.g. a book title"} aria-label="New milestone" />
         <button className="btn btn-soft">Add</button>
       </form>
       {current && <MilestoneSheet it={it} m={current} save={save} close={() => setOpen(null)} />}
@@ -471,23 +472,92 @@ function Journal({ it, save }: { it: Item; save: (i: Item) => Promise<void> }) {
         <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => e.target.files?.[0] && setPhoto(await db.savePhoto(e.target.files[0]))} />
       </form>
       <ol className="notes">
-        {notes.map((n) => (
-          <li key={n.id}>
-            <small>{fmtDate(n.date)}</small>
-            {n.text && <p>{n.text}</p>}
-            {n.photo && <Photo refId={n.photo} className="note-photo" />}
-          </li>
-        ))}
+        {notes.map((n) => <NoteRow key={n.id} it={it} n={n} save={save} />)}
       </ol>
     </section>
   );
+}
+
+function NoteRow({ it, n, save }: { it: Item; n: Note; save: (i: Item) => Promise<void> }) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(n.text);
+  const [photo, setPhoto] = useState(n.photo);
+  const file = useRef<HTMLInputElement>(null);
+  const preview = usePhoto(photo);
+  const remove = async () => {
+    if (!confirm("Delete this note" + (n.photo ? " and its photo?" : "?"))) return;
+    await save(dropPhoto({ ...it, notes: it.notes.filter((x) => x.id !== n.id) }, n.photo));
+    if (n.photo && !stillUsed(it, n.photo, n.id)) await db.deletePhoto(n.photo);
+  };
+  if (editing)
+    return (
+      <li className="note-edit">
+        <small>{fmtDate(n.date)}</small>
+        <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} aria-label="Note" />
+        {preview && <span className="note-prev-wrap"><img className="note-prev" src={preview} alt="" /><button type="button" className="mini-x" aria-label="Remove photo" onClick={() => setPhoto(undefined)}><Icon name="x" size={14} /></button></span>}
+        <div className="note-actions">
+          <button type="button" className="btn btn-ghost" onClick={() => file.current?.click()}><Icon name="camera" size={18} /> {photo ? "Change photo" : "Photo"}</button>
+          <span className="grow" />
+          <button type="button" className="btn btn-ghost" onClick={() => { setEditing(false); setText(n.text); setPhoto(n.photo); }}>Cancel</button>
+          <button type="button" className="btn btn-soft" onClick={async () => {
+            if (!text.trim() && !photo) return remove();
+            let next: Item = { ...it, notes: it.notes.map((x) => (x.id === n.id ? { ...x, text: text.trim(), photo } : x)) };
+            if (photo !== n.photo) {
+              if (n.photo) next = dropPhoto(next, n.photo, n.id);
+              if (photo && !next.photos.includes(photo)) next = { ...next, photos: [...next.photos, photo] };
+            }
+            await save(next);
+            if (n.photo && photo !== n.photo && !stillUsed(next, n.photo)) await db.deletePhoto(n.photo);
+            setEditing(false);
+          }}>Save</button>
+        </div>
+        <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => e.target.files?.[0] && setPhoto(await db.savePhoto(e.target.files[0]))} />
+      </li>
+    );
+  return (
+    <li>
+      <div className="note-head">
+        <small>{fmtDate(n.date)}</small>
+        <span className="note-tools">
+          <button className="icon-btn" aria-label="Edit note" onClick={() => setEditing(true)}><Icon name="edit" size={15} /></button>
+          <button className="icon-btn" aria-label="Delete note" onClick={remove}><Icon name="trash" size={15} /></button>
+        </span>
+      </div>
+      {n.text && <p>{n.text}</p>}
+      {n.photo && <Photo refId={n.photo} className="note-photo" />}
+    </li>
+  );
+}
+
+/** is this photo still used anywhere in the item (other than the note being changed)? */
+function stillUsed(it: Item, ref: string, exceptNote?: string) {
+  return it.cover === ref || it.photos.includes(ref) || it.notes.some((n) => n.id !== exceptNote && n.photo === ref) || it.milestones.some((m) => m.photos?.includes(ref));
+}
+/** take a photo out of the item: gallery, notes, milestones and cover */
+function dropPhoto(it: Item, ref?: string, keepNote?: string): Item {
+  if (!ref) return it;
+  const photos = it.photos.filter((p) => p !== ref);
+  return {
+    ...it,
+    photos,
+    notes: it.notes.map((n) => (n.photo === ref && n.id !== keepNote ? { ...n, photo: undefined } : n)),
+    milestones: it.milestones.map((m) => (m.photos?.includes(ref) ? { ...m, photos: m.photos.filter((p) => p !== ref) } : m)),
+    cover: it.cover === ref ? photos[0] : it.cover,
+  };
 }
 
 /* ── photos, with before & after ── */
 function Gallery({ it, save }: { it: Item; save: (i: Item) => Promise<void> }) {
   const file = useRef<HTMLInputElement>(null);
   const [cmp, setCmp] = useState(50);
-  const photos = it.photos;
+  // a picture added in MIZAN (the shared wishlist) is the cover but isn't in the gallery yet: show it first
+  const photos = it.cover && !it.photos.includes(it.cover) ? [it.cover, ...it.photos] : it.photos;
+  const removePhoto = async (p: string) => {
+    const inNotes = it.notes.some((n) => n.photo === p);
+    if (!confirm(inNotes ? "Delete this photo? It's also in a note, and will be removed from there too." : p === it.cover ? "Delete this photo? It's the cover picture." : "Delete this photo?")) return;
+    await save(dropPhoto(it, p));
+    await db.deletePhoto(p);
+  };
   return (
     <section className="card">
       <div className="card-head">
@@ -511,12 +581,16 @@ function Gallery({ it, save }: { it: Item; save: (i: Item) => Promise<void> }) {
         }}
       />
       {!photos.length && <p className="muted">Progress pictures, the day you got it, the view from the top…</p>}
+      {photos.length > 0 && <p className="muted small">Tap a photo to make it the cover. Tap × to delete it.</p>}
       <div className="gallery">
         {photos.map((p) => (
-          <button key={p} className={`gthumb ${p === it.cover ? "is-cover" : ""}`} onClick={() => save({ ...it, cover: p })} title="Use as cover">
-            <Photo refId={p} />
+          <div key={p} className={`gthumb ${p === it.cover ? "is-cover" : ""}`}>
+            <button className="gthumb-img" onClick={() => save({ ...it, cover: p })} title="Use as cover" aria-label={p === it.cover ? "Cover photo" : "Use as cover"}>
+              <Photo refId={p} />
+            </button>
             {p === it.cover && <span>Cover</span>}
-          </button>
+            <button className="mini-x" aria-label="Delete photo" onClick={() => removePhoto(p)}><Icon name="x" size={14} /></button>
+          </div>
         ))}
       </div>
       {photos.length >= 2 && (

@@ -646,3 +646,16 @@ input[type=range] { accent-color: var(--brand); width: 100%; }
 .money-in > span { display: flex; gap: 8px; }
 .money-in > span input { flex: 1; min-width: 0; }
 .f.money-in > span select { width: 96px; flex: none; }
+
+/* edit and delete notes and photos */
+.note-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.note-tools { display: flex; gap: 2px; }
+.note-tools .icon-btn { width: 32px; height: 32px; }
+.note-edit { display: flex; flex-direction: column; gap: 8px; }
+.note-edit textarea { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); font: inherit; font-size: 16px; }
+.note-edit .grow { flex: 1; }
+.note-prev-wrap { position: relative; align-self: flex-start; }
+.gthumb-img { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; }
+.mini-x { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(30, 30, 25, .62); color: #fff; cursor: pointer; }
+.mini-x:hover { background: rgba(180, 50, 40, .85); }
+.fact-link { display: inline-flex; align-items: center; gap: 4px; color: var(--brand); font-weight: 700; }

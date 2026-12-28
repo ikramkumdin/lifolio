@@ -138,6 +138,10 @@ export async function savePhoto(file: Blob): Promise<string> {
   setDoc(ref("lifolio_photos", id), { data, at: new Date().toISOString() }).catch(report);
   return id;
 }
+export async function deletePhoto(id: string) {
+  photoCache.delete(id);
+  deleteDoc(ref("lifolio_photos", id)).catch(report);
+}
 export async function getPhoto(id: string): Promise<Blob | undefined> {
   const hit = photoCache.get(id);
   if (hit) return hit;
