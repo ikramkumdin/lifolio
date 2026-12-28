@@ -105,6 +105,7 @@ export default function ItemPage({ id }: { id: string }) {
 
           {it.kind !== "wish" && <ToWishlist it={it} save={save} />}
           {it.kind === "wish" && it.fromItem && <FromItem id={it.fromItem} />}
+          {it.kind === "wish" && (it.category === "Travel" || it.trip) && <ToHikaya it={it} save={save} />}
 
           {it.nextStep && (
             <section className="card next">
@@ -788,6 +789,44 @@ function FromItem({ id }: { id: string }) {
     <section className="card to-wish on">
       <h3>{src.kind === "hobby" ? "🎨 From your hobby" : "📌 From your project"}</h3>
       <a className="btn btn-soft" href={`#/item/${src.id}`}>{src.title}</a>
+    </section>
+  );
+}
+
+/* ── travel wishes ↔ Hikaya (the travel journal app on the same account) ── */
+function ToHikaya({ it, save }: { it: Item; save: (i: Item) => Promise<void> }) {
+  const { settings } = useData();
+  const [busy, setBusy] = useState(false);
+  const signedIn = db.sharedWishes();
+  const ready = (it.budget && (it.saved ?? 0) >= it.budget) || isDone(it);
+  if (it.trip)
+    return (
+      <section className="card to-wish on">
+        <h3>✈️ In Hikaya</h3>
+        <p className="muted small">{isDone(it) ? "Write the story of this trip and make it a book." : "Planned there as a trip. Add the dates, places and, after you go, your memories."}</p>
+        <a className="btn btn-soft" href={`${db.HIKAYA}/journal?id=${it.trip.journalId}`} target="_blank" rel="noreferrer">Open in Hikaya</a>
+      </section>
+    );
+  async function send() {
+    setBusy(true);
+    try {
+      const { journalId } = await db.planInHikaya(it, settings.currency);
+      await save({ ...it, trip: { journalId, destination: it.title.replace(/^trip:\s*/i, ""), startDate: it.targetDate } });
+    } catch (e) {
+      alert(`Couldn't send it to Hikaya: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className={`card to-wish ${ready ? "ready" : ""}`}>
+      <h3>{ready ? "🎉 Saving done: plan the trip" : "✈️ Plan it in Hikaya"}</h3>
+      <p className="muted small">
+        {signedIn
+          ? "Make it a trip in Hikaya, your travel journal: dates, places, and the story with photos after you go. It stays here too."
+          : "Sign in (Settings) to send this trip to Hikaya, your travel journal."}
+      </p>
+      {signedIn && <button className="btn btn-soft" disabled={busy} onClick={send}>{busy ? "Sending…" : "Send to Hikaya"}</button>}
     </section>
   );
 }

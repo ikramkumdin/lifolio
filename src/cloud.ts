@@ -243,3 +243,41 @@ export async function startFresh(seed: () => Promise<void>) {
   await seed();
 }
 export const declined = async () => !!me && !!(await local.getMeta(`declined:${me}`));
+
+/* ── Hikaya (travel journal app, same account): turn a travel wish into a trip you're planning there ── */
+export const HIKAYA = "https://hikaya-sandy.vercel.app";
+export async function planInHikaya(item: Item, mainCurrency: string): Promise<{ journalId: string }> {
+  if (!me) throw new Error("Sign in first");
+  const journalId = `j_lf_${item.id}`;
+  const now = new Date().toISOString();
+  let coverPhoto: { id: string; ref: string; width: number; height: number } | undefined;
+  if (item.cover) {
+    try {
+      const blob = item.cover.startsWith("p_") ? await getPhoto(item.cover) : await (await fetch(item.cover)).blob();
+      if (blob) {
+        const bmp = await createImageBitmap(blob);
+        const data = await fitPhoto(blob);
+        const pref = `p_lf_${item.id}`;
+        await setDoc(ref("hikaya_photos", pref), { data, at: now });
+        coverPhoto = { id: `ph_${item.id}`, ref: pref, width: bmp.width, height: bmp.height };
+        bmp.close();
+      }
+    } catch { /* no cover: Hikaya uses the first photo you add */ }
+  }
+  const place = item.title.replace(/^trip:\s*/i, "");
+  const journal = {
+    id: journalId,
+    title: place,
+    subtitle: item.description?.slice(0, 120) || undefined,
+    destination: place,
+    startDate: item.targetDate,
+    coverPhoto,
+    templateId: "editorial",
+    entries: [],
+    plan: { budget: item.budget, currency: item.currency ?? mainCurrency, wishId: item.id },
+    createdAt: now,
+    updatedAt: now,
+  };
+  await setDoc(ref("hikaya_journals", journalId), JSON.parse(JSON.stringify(journal)));
+  return { journalId };
+}

@@ -50,6 +50,7 @@ export function fromShared(s: SharedWish): Item {
     priority: cap(s.priority),
     status,
     cover,
+    trip: s.trip,
     completedDate: done ? s.boughtOn ?? base.completedDate : base.completedDate,
     updatedAt: [s.updatedAt, base.updatedAt].filter(Boolean).sort().pop() ?? s.createdAt,
   };
@@ -63,6 +64,7 @@ export async function toShared(item: Item, prev: SharedWish | undefined, mainCur
   const status = toStatus(item.status);
   const done = status === "bought" || status === "completed";
   const lf: Item & { imgSig?: string } = { ...item, imgSig: sig(image) };
+  delete lf.trip; // kept once, at the top
   if (lf.cover?.startsWith("data:")) delete lf.cover; // it's the shared image already: don't store it twice
   return clean({
     id: item.id,
@@ -74,7 +76,7 @@ export async function toShared(item: Item, prev: SharedWish | undefined, mainCur
     image,
     note: item.description?.trim() || undefined,
     goalId: prev?.goalId,
-    trip: prev?.trip,
+    trip: item.trip ?? prev?.trip,
     status,
     boughtOn: done ? item.completedDate ?? prev?.boughtOn ?? today() : undefined,
     createdAt: prev?.createdAt ?? item.createdAt,

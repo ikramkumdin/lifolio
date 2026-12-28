@@ -70,6 +70,7 @@ export type Item = {
   saved?: number; // savings toward it (wishlist)
   wishId?: string; // a hobby or project: its copy on the wishlist (for the money it needs)
   fromItem?: string; // a wish: the hobby or project it was copied from
+  trip?: { journalId: string; destination?: string; startDate?: string; endDate?: string }; // a travel wish: its journal in Hikaya
   currency?: string; // the currency of this item's price, budget, saved and spent (empty: your main currency)
   link?: string;
   skillLevel?: string; // hobbies

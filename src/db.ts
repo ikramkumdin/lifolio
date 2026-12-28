@@ -26,3 +26,6 @@ export const clearAll = () => use().clearAll();
 export const persist = local.persist;
 /** signed in: the wishlist lives in your account's shared list, the same one MIZAN uses */
 export const sharedWishes = () => cloud.active();
+/** a travel wish → a trip you're planning in Hikaya (needs your account) */
+export const planInHikaya = (i: Item, cur: string) => cloud.planInHikaya(i, cur);
+export const HIKAYA = cloud.HIKAYA;

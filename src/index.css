@@ -665,3 +665,4 @@ input[type=range] { accent-color: var(--brand); width: 100%; }
 .to-wish h3 { margin: 0; }
 .to-wish p { margin: 0; }
 .to-wish.on { background: linear-gradient(135deg, var(--card, #fffdf8), #f3ecdc); }
+.to-wish.ready { background: linear-gradient(135deg, #f4f8ee, #e6efdc); border-color: #b9cfa7; }
