@@ -3,7 +3,7 @@ import { useData } from "../store";
 import { Cover, Icon, Ring, StatusChip } from "../ui";
 import type { Item, Kind } from "../types";
 import { STATUSES } from "../types";
-import { fmtDate, isDone, money, progressOf } from "../util";
+import { fmtDate, isDone, money, progressOf, curOf } from "../util";
 
 const HEAD: Record<Kind, [string, string]> = {
   wish: ["My Wishlist", "Things you want to own, do or experience."],
@@ -86,7 +86,7 @@ export default function List({ kind }: { kind: Kind }) {
                 <StatusChip status={i.status} />
               </span>
               {kind === "wish" && i.budget ? (
-                <small>{i.saved ? `${money(i.saved, i.currency ?? settings.currency)} of ` : ""}{money(i.budget, i.currency ?? settings.currency)}</small>
+                <small>{i.saved ? `${money(i.saved, curOf(i, settings.currency))} of ` : ""}{money(i.budget, curOf(i, settings.currency))}</small>
               ) : i.targetDate ? (
                 <small>Due {fmtDate(i.targetDate)}</small>
               ) : null}

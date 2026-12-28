@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useData } from "../store";
 import { Cover, Icon, Ring } from "../ui";
 import type { Item } from "../types";
-import { hours, isDone, money, progressOf } from "../util";
+import { hours, isDone, progressOf, curOf, moneyMix } from "../util";
 
 type Badge = { id: string; icon: string; title: string; desc: string; got: boolean };
 
@@ -37,8 +37,8 @@ export default function Stats() {
   const doneY = items.filter((i) => isDone(i) && inYear(i.completedDate));
   const startedY = items.filter((i) => inYear(i.startDate) || inYear(i.createdAt));
   const minutesY = items.reduce((a, i) => a + i.sessions.filter((s) => inYear(s.date)).reduce((b, s) => b + s.minutes, 0), 0);
-  const spentY = doneY.reduce((a, i) => a + (i.spent ?? 0), 0);
-  const saved = items.filter((i) => i.kind === "wish" && !isDone(i)).reduce((a, i) => a + (i.saved ?? 0), 0);
+  const spentY = moneyMix(doneY.map((i) => [i.spent, curOf(i, settings.currency)]), settings.currency);
+  const saved = moneyMix(items.filter((i) => i.kind === "wish" && !isDone(i)).map((i) => [i.saved, curOf(i, settings.currency)]), settings.currency);
   const live = items.filter((i) => i.status !== "Abandoned" && i.status !== "No Longer Want");
   const overall = live.length ? Math.round(live.reduce((a, i) => a + progressOf(i), 0) / live.length) : 0;
 
@@ -79,8 +79,8 @@ export default function Stats() {
         <div className="card kpi"><Ring value={overall} size={72} /><small>Overall progress</small></div>
         <div className="card kpi"><b>{doneY.length}</b><small>Completed in {year}</small></div>
         <div className="card kpi"><b>{hours(minutesY)}</b><small>Practised in {year}</small></div>
-        <div className="card kpi"><b>{money(spentY, settings.currency)}</b><small>Spent on finished goals</small></div>
-        <div className="card kpi"><b>{money(saved, settings.currency)}</b><small>Saved for your wishlist</small></div>
+        <div className="card kpi"><b>{spentY}</b><small>Spent on finished goals</small></div>
+        <div className="card kpi"><b>{saved}</b><small>Saved for your wishlist</small></div>
         <div className="card kpi"><b>{items.filter((i) => i.kind === "hobby" && !isDone(i)).length}</b><small>Hobbies on the go</small></div>
       </div>
 

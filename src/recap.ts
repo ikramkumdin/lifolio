@@ -54,7 +54,7 @@ export function recap(items: Item[], events: LifeEvent[], p: Period) {
   }
   const notes = items.flatMap((item) => item.notes.filter((n) => within(n.date, p)).map((n) => ({ n, item })));
   const photos = notes.filter((x) => x.n.photo).length + steps.reduce((a, x) => a + (x.m.photos?.length ?? 0), 0);
-  const spent = finished.reduce((a, i) => a + (i.spent ?? 0), 0);
+  const spent = finished.map((i) => [i.spent, i.currency ?? ""] as [number | undefined, string]); // amounts with their currency ("" = main)
   const quotes = [
     ...steps.flatMap(({ m, item }) => (m.quotes ?? []).map((q) => ({ q, from: m.text || item.title }))),
   ];

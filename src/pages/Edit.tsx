@@ -1,3 +1,4 @@
+import { CURRENCIES } from "../types";
 import { useRef, useState } from "react";
 import { saveItem } from "../actions";
 import * as db from "../db";
@@ -6,7 +7,7 @@ import { useData } from "../store";
 import { Cover, Icon } from "../ui";
 import type { Item, Kind } from "../types";
 import { CATEGORIES, KIND_LABEL, PRIORITIES, STATUSES, uid } from "../types";
-import { KIND_PATH } from "../util";
+import { KIND_PATH, curOf } from "../util";
 
 function blank(kind: Kind): Item {
   const now = new Date().toISOString();
@@ -119,15 +120,21 @@ export default function Edit({ kind, id }: { kind?: Kind; id?: string }) {
           <label className="f">Target date
             <input type="date" value={it.targetDate ?? ""} onChange={(e) => set("targetDate", e.target.value || undefined)} />
           </label>
-          <label className="f">{it.kind === "wish" ? "Price" : "Budget"} ({settings.currency})
-            <input type="number" min="0" inputMode="decimal" value={it.budget ?? ""} onChange={(e) => set("budget", num(e.target.value))} />
-          </label>
+          <div className="f money-in">
+            <label htmlFor="budget">{it.kind === "wish" ? "Price" : "Budget"}</label>
+            <span>
+              <input id="budget" type="number" min="0" inputMode="decimal" value={it.budget ?? ""} onChange={(e) => set("budget", num(e.target.value))} />
+              <select aria-label="Currency" value={curOf(it, settings.currency)} onChange={(e) => set("currency", e.target.value)}>
+                {CURRENCIES.concat(CURRENCIES.includes(curOf(it, settings.currency)) ? [] : [curOf(it, settings.currency)]).map((c) => <option key={c}>{c}</option>)}
+              </select>
+            </span>
+          </div>
           {it.kind === "wish" ? (
-            <label className="f">Saved so far ({settings.currency})
+            <label className="f">Saved so far ({curOf(it, settings.currency)})
               <input type="number" min="0" inputMode="decimal" value={it.saved ?? ""} onChange={(e) => set("saved", num(e.target.value))} />
             </label>
           ) : (
-            <label className="f">Spent ({settings.currency})
+            <label className="f">Spent ({curOf(it, settings.currency)})
               <input type="number" min="0" inputMode="decimal" value={it.spent ?? ""} onChange={(e) => set("spent", num(e.target.value))} />
             </label>
           )}

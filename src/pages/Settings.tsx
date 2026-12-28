@@ -1,3 +1,4 @@
+import { CURRENCIES } from "../types";
 import { useRef, useState } from "react";
 import * as db from "../db";
 import { hasFirebase } from "../firebase";
@@ -57,10 +58,11 @@ export default function Settings() {
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your first name" aria-label="Your name" />
           <button className="btn btn-soft">Save</button>
         </form>
-        <label className="f" style={{ maxWidth: 220 }}>Currency
+        <label className="f" style={{ maxWidth: 260 }}>Main currency
           <select value={settings.currency} onChange={(e) => save({ currency: e.target.value })}>
-            {["ETB", "USD", "EUR", "GBP", "KES", "AED"].map((c) => <option key={c}>{c}</option>)}
+            {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
           </select>
+          <small className="muted">New items start in this currency. You can pick another one for any item when you edit its price.</small>
         </label>
       </section>
 

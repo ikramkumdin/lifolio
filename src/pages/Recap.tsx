@@ -2,7 +2,7 @@ import { go } from "../router";
 import { useData } from "../store";
 import { Cover, Icon, Photo, Stars } from "../ui";
 import { headline, period, recap, type Span } from "../recap";
-import { fmtDate, hours, money } from "../util";
+import { fmtDate, hours, moneyMix } from "../util";
 
 const SPANS: [Span, string][] = [["week", "Week"], ["month", "Month"], ["year", "Year"]];
 
@@ -137,13 +137,13 @@ export default function Recap({ span = "week", offset = 0 }: { span?: Span; offs
           </section>
         )}
 
-        {(r.spent > 0 || r.notes.length > 0 || r.photos > 0) && (
+        {(r.spent.some(([n]) => n) || r.notes.length > 0 || r.photos > 0) && (
           <section className="card">
             <h2><Icon name="edit" /> Also</h2>
             <ul className="recap-also">
               {r.notes.length > 0 && <li><b>{r.notes.length}</b> journal note{r.notes.length > 1 ? "s" : ""}</li>}
               {r.photos > 0 && <li><b>{r.photos}</b> photo{r.photos > 1 ? "s" : ""} added</li>}
-              {r.spent > 0 && <li><b>{money(r.spent, settings.currency)}</b> spent on things you finished</li>}
+              {r.spent.some(([n]) => n) && <li><b>{moneyMix(r.spent.map(([n, c]) => [n, c || settings.currency]), settings.currency)}</b> spent on things you finished</li>}
             </ul>
           </section>
         )}

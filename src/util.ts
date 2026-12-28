@@ -63,3 +63,13 @@ export const QUOTES = [
 ] as const;
 
 export const quoteOfDay = () => QUOTES[Math.floor(Date.now() / 864e5) % QUOTES.length];
+
+/** the currency of an item's money: its own, or your main one */
+export const curOf = (i: { currency?: string }, main: string) => i.currency || main;
+/** add up amounts that may be in different currencies: "1,200 USD + 45,000 ETB" */
+export function moneyMix(rows: [number | undefined, string][], main: string) {
+  const by = new Map<string, number>();
+  for (const [n, c] of rows) if (n) by.set(c, (by.get(c) ?? 0) + n);
+  if (!by.size) return money(0, main);
+  return [...by.entries()].sort((a, b) => (a[0] === main ? -1 : b[0] === main ? 1 : b[1] - a[1])).map(([c, n]) => money(n, c)).join(" + ");
+}

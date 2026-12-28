@@ -9,7 +9,7 @@ import type { Gained, Item, Milestone, Session } from "../types";
 import { DONE, STATUSES, today, uid } from "../types";
 
 const BACK = { wish: "Wishlist", hobby: "Hobbies", project: "Projects" } as const;
-import { fmtDate, hours, isDone, KIND_PATH, money, progressOf, weekStreak } from "../util";
+import { fmtDate, hours, isDone, KIND_PATH, money, progressOf, weekStreak, curOf } from "../util";
 
 export default function ItemPage({ id }: { id: string }) {
   const { items, settings } = useData();
@@ -62,7 +62,7 @@ export default function ItemPage({ id }: { id: string }) {
         <div className="col">
           {done && <GainedCard it={it} onEdit={() => setReflect(true)} />}
 
-          {it.kind === "wish" && !done && <Money it={it} cur={it.currency ?? settings.currency} save={save} />}
+          {it.kind === "wish" && !done && <Money it={it} cur={curOf(it, settings.currency)} save={save} />}
           {it.kind !== "wish" && <Milestones it={it} save={save} />}
           {it.kind === "hobby" && <Practice it={it} save={save} />}
           {!isDone(it) && <ItemReminders it={it} />}
@@ -92,8 +92,8 @@ export default function ItemPage({ id }: { id: string }) {
               {it.targetDate && <><dt>Target</dt><dd>{fmtDate(it.targetDate)}</dd></>}
               {it.completedDate && <><dt>Completed</dt><dd>{fmtDate(it.completedDate)}</dd></>}
               {it.skillLevel && <><dt>Skill level</dt><dd>{it.skillLevel}</dd></>}
-              {it.kind !== "wish" && it.budget != null && <><dt>Budget</dt><dd>{money(it.budget, settings.currency)}</dd></>}
-              {it.spent != null && <><dt>Spent</dt><dd>{money(it.spent, settings.currency)}</dd></>}
+              {it.kind !== "wish" && it.budget != null && <><dt>Budget</dt><dd>{money(it.budget, curOf(it, settings.currency))}</dd></>}
+              {it.spent != null && <><dt>Spent</dt><dd>{money(it.spent, curOf(it, settings.currency))}</dd></>}
             </dl>
             {!done && (
               <button className="btn btn-brand wide" onClick={() => setStatus(doneStatus)}>
@@ -117,7 +117,7 @@ export default function ItemPage({ id }: { id: string }) {
         </aside>
       </div>
 
-      {reflect && <Reflect it={it} save={save} close={() => setReflect(false)} cur={settings.currency} />}
+      {reflect && <Reflect it={it} save={save} close={() => setReflect(false)} cur={curOf(it, settings.currency)} />}
     </article>
   );
 }

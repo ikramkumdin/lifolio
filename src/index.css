@@ -641,3 +641,8 @@ input[type=range] { accent-color: var(--brand); width: 100%; }
 .copy-banner span { flex: 1; min-width: 180px; }
 .copy-banner.err { background: #f6dcd4; color: #8a3326; }
 .row-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+/* amount + currency side by side */
+.money-in label { display: block; }
+.money-in > span { display: flex; gap: 8px; }
+.money-in > span input { flex: 1; min-width: 0; }
+.f.money-in > span select { width: 96px; flex: none; }

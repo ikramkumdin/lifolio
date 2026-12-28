@@ -68,7 +68,7 @@ export type Item = {
   budget?: number; // estimated cost / price
   spent?: number; // actual cost
   saved?: number; // savings toward it (wishlist)
-  currency?: string; // wishlist: the price's currency (shared with MIZAN); otherwise your main currency
+  currency?: string; // the currency of this item's price, budget, saved and spent (empty: your main currency)
   link?: string;
   skillLevel?: string; // hobbies
   sessions: Session[];
@@ -101,3 +101,5 @@ export const uid = (p = "") => p + Math.random().toString(36).slice(2, 10) + Dat
 // local calendar day (not UTC), YYYY-MM-DD
 export const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 export const today = () => ymd(new Date());
+
+export const CURRENCIES = ["ETB", "USD", "EUR", "GBP", "SAR", "AED", "KES"];
